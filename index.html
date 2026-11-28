@@ -18,13 +18,20 @@
       name="description"
       content="FIND ME — Love Stays Connected. A quick two-person hiding challenge for couples."
     />
-    <meta property="og:title" content="FIND ME — Love Stays Connected" />
+    <meta property="og:title" content="Love stays connected. Love stays fun!" />
     <meta
       property="og:description"
-      content="Love stays connected. Love stays fun."
+      content="12 doors. 8 seconds. Can you FIND ME dear? Come let's play."
     />
-    <meta property="og:image" content="/assets/background.webp" />
-    <title>FIND ME — Love Stays Connected</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://findmefunchallenge.com/assets/couples-link-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Love stays connected. Love stays fun!" />
+    <meta name="twitter:description" content="12 doors. 8 seconds. Can you FIND ME dear? Come let's play." />
+    <meta name="twitter:image" content="https://findmefunchallenge.com/assets/couples-link-preview.png" />
+    <title>FIND ME — Love stays connected. Love stays fun!</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -108,9 +115,14 @@
           </div>
           <div id="finder-timer" class="finder-timer">8</div>
           <div id="door-grid" class="door-grid"></div>
-          <button id="continue-game" class="primary-button continue-button">
-            CONTINUE GAME
-          </button>
+          <div class="finder-ready-actions">
+            <button id="continue-game" class="primary-button continue-button">
+              CONTINUE GAME
+            </button>
+            <button id="finder-new-challenge" class="secondary-button finder-new-challenge">
+              CREATE NEW CHALLENGE
+            </button>
+          </div>
         </div>
       </section>
 
@@ -130,6 +142,7 @@
               src="./assets/mascot-door.webp"
               alt="Mascot hiding behind a door"
             />
+            <img id="hider-live-stamp" class="hider-result-stamp" src="" alt="" />
           </div>
           <div class="vertical-timer live">
             <div id="hider-live-timer-fill" class="vertical-timer-fill"></div>
@@ -140,9 +153,18 @@
 
       <section id="cycle-outcome" class="screen">
         <div class="game-panel outcome-panel">
-          <div id="outcome-badge" class="outcome-badge"></div>
-          <h1 id="outcome-title"></h1>
-          <div id="outcome-card-wrap" class="outcome-card-wrap"></div>
+          <div id="hider-cycle-outcome-view" class="hider-cycle-outcome-view hidden">
+            <div class="hider-outcome-stage">
+              <img src="./assets/mascot-door.webp" alt="Mascot behind a door" />
+              <img id="hider-outcome-stamp" class="hider-result-stamp" src="" alt="" />
+            </div>
+            <div id="hider-outcome-ready" class="hider-outcome-ready hidden">GET READY FOR YOUR TURN TO FIND ME</div>
+          </div>
+          <div id="finder-cycle-outcome-view">
+            <div id="outcome-badge" class="outcome-badge"></div>
+            <h1 id="outcome-title"></h1>
+            <div id="outcome-card-wrap" class="outcome-card-wrap"></div>
+          </div>
           <div class="outcome-actions">
             <button id="your-turn-button" class="primary-button">
               YOUR TURN TO HIDE
@@ -170,10 +192,19 @@
 
       <section id="final-outcome" class="screen">
         <div class="game-panel outcome-panel final-panel">
-          <div id="final-badge" class="outcome-badge"></div>
-          <h1 id="final-title">GAME COMPLETE</h1>
-          <div id="final-card-wrap" class="outcome-card-wrap"></div>
-          <p class="final-copy">LOVE STAYS CONNECTED.<br />LOVE STAYS FUN.</p>
+          <div id="final-hider-view" class="hider-cycle-outcome-view hidden">
+            <div class="hider-outcome-stage">
+              <img src="./assets/mascot-door.webp" alt="Mascot behind a door" />
+              <img id="final-hider-stamp" class="hider-result-stamp" src="" alt="" />
+            </div>
+            <div class="hider-outcome-ready">GAME COMPLETE</div>
+          </div>
+          <div id="final-finder-view">
+            <div id="final-badge" class="outcome-badge"></div>
+            <h1 id="final-title">GAME COMPLETE</h1>
+            <div id="final-card-wrap" class="outcome-card-wrap"></div>
+            <p class="final-copy">LOVE STAYS CONNECTED.<br />LOVE STAYS FUN.</p>
+          </div>
           <button id="final-new-challenge" class="primary-button">
             CREATE A NEW HIDING CHALLENGE
           </button>
