@@ -1,8 +1,9 @@
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;background:#fff;color:#20242b}
-body{overflow-x:hidden}.app{min-height:100vh}
+body{overflow-x:hidden;background:#fff url('./assets/background.webp') center top/100% auto no-repeat;background-attachment:scroll}
+.app{min-height:100vh;background:transparent}
 #bg-music{display:none}
-.screen{display:none;min-height:100vh;background:#fff url('./assets/background.webp') center top/100% auto no-repeat;padding:500px 14px 32px}
+.screen{display:none;min-height:100vh;background:transparent;padding:500px 14px 32px}
 .screen.active{display:block}.hero-spacer{height:490px}
 .card,.game-panel{max-width:760px;margin:0 auto}
 .home-card{background:rgba(255,255,255,.96);border-radius:26px;padding:20px 18px 28px;box-shadow:0 12px 40px rgba(0,0,0,.08)}
@@ -44,7 +45,7 @@ body{overflow-x:hidden}.app{min-height:100vh}
 .info-screen{padding-top:530px}.info-card{position:relative}.info-card h1{color:#1554bd;text-align:center}.info-card p,.info-card li{font-size:17px;line-height:1.45}.close-info{position:absolute;right:12px;top:6px;border:0;background:none;font-size:34px}.hidden{display:none!important}
 .confetti-layer{position:fixed;inset:0;z-index:2500;pointer-events:none;overflow:hidden}.confetti-layer span{position:absolute;top:-20px;width:10px;height:18px;background:#ffd21a;animation:confettiDrop 2.2s ease-in forwards}.confetti-layer span:nth-child(3n){background:#1554bd}.confetti-layer span:nth-child(4n){background:#e83c55}.confetti-layer span:nth-child(5n){background:#fff}.confetti-layer span:nth-child(2n){width:7px;height:12px}@keyframes confettiDrop{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
 @media(max-width:600px){
- .screen{padding:420px 10px 22px;background-size:auto 420px}.hero-spacer{height:405px}.home-card{padding:14px 10px 20px}.home-card h2,.owe-select-panel h1{font-size:20px}
+ .screen{padding:420px 10px 22px;background:transparent}.hero-spacer{height:405px}.home-card{padding:14px 10px 20px}.home-card h2,.owe-select-panel h1{font-size:20px}
  .owe-grid{gap:10px;padding:7px;max-height:790px}.game-panel{padding:18px 8px 25px}.game-panel h1{font-size:25px}.round-label{font-size:21px}.door-grid{gap:12px 8px}.door .door-art{max-height:140px}
  .vertical-timer{right:10px;top:205px;height:360px}.hider-stage img{width:72vw}.waiting-panel .hider-stage{min-height:430px}.outcome-panel h1{font-size:26px}.primary-button,.secondary-button{font-size:17px}.continue-button.start-top{top:92px}.outcome-badge img{max-height:160px}
 }
