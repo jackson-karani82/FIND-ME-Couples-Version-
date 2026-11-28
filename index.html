@@ -1,633 +1,249 @@
-* {
-  box-sizing: border-box;
-}
-html,
-body {
-  margin: 0;
-  min-height: 100%;
-  font-family: Arial, Helvetica, sans-serif;
-  background: #fff;
-  color: #20242b;
-}
-body {
-  overflow-x: hidden;
-  background: #fff url("./assets/background.webp") center top/100% auto
-    no-repeat;
-  background-attachment: scroll;
-}
-.app {
-  min-height: 100vh;
-  background: transparent;
-}
-#bg-music {
-  display: none;
-}
-.screen {
-  display: none;
-  min-height: 100dvh;
-  background: transparent;
-  padding: clamp(188px, 52vw, 520px) 12px 18px;
-  position: relative;
-  z-index: 1;
-}
-.screen.active {
-  display: block;
-}
-.hero-spacer {
-  height: 0;
-}
-.card,
-.game-panel {
-  max-width: 760px;
-  margin: 0 auto;
-}
-.name-input {
-  width: 70%;
-  height: clamp(24px, 7.5dvh, 38px);
-  border: 2px solid #9bbfe8;
-  border-radius: 18px;
-  background: #fffdf5;
-  padding: 0 22px;
-  text-align: center;
-  font-size: clamp(9px, 4.1vw, 12px);
-  font-weight: 800;
-  color: #1554bd;
-  outline: none;
-  margin: 10px auto;
-  display: block;
-  text-transform: uppercase;
-}
-.name-input::placeholder {
-  color: #86a8cf;
-}
-.home-card h2,
-.owe-select-panel h1 {
-  font-size: clamp(18px, 5vw, 24px);
-  line-height: 1.15;
-  text-align: center;
-  color: #1554bd;
-  margin: 14px 0 10px;
-  font-weight: 900;
-}
-.owe-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  max-height: clamp(235px, 30dvh, 310px);
-  overflow-y: auto;
-  padding: 5px;
-  border: 2px solid #b8d0eb;
-  border-radius: 15px;
-  background: rgba(255, 255, 255, 0);
-  overscroll-behavior: contain;
-}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1554bd" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta
+      name="description"
+      content="FIND ME — Love Stays Connected. A quick two-person hiding challenge for couples."
+    />
+    <meta property="og:title" content="FIND ME — Love Stays Connected" />
+    <meta
+      property="og:description"
+      content="Love stays connected. Love stays fun."
+    />
+    <meta property="og:image" content="/assets/background.webp" />
+    <title>FIND ME — Love Stays Connected</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="opener" class="opener">
+      <img
+        src="./assets/opener-image.webp"
+        alt="FIND ME — Love Stays Connected"
+      />
+    </div>
 
-.owe-card {
-  border: 2px solid transparent;
-  background: #ffffff00;
-  border-radius: 11px;
-  padding: 0;
-  cursor: pointer;
-  overflow: hidden;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-  transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
-}
+    <audio id="bg-music" src="./assets/music.mp3" preload="auto" loop></audio>
+    <main id="app" class="app">
+      <div id="toast" class="toast" aria-live="polite"></div>
 
-.owe-card:hover {
-  transform: translateY(-2px);
-}
+      <section id="home" class="screen active">
+        <div class="hero-spacer"></div>
+        <form id="challenge-form" class="card home-card">
+          <input
+            id="hider-name"
+            class="name-input"
+            maxlength="30"
+            placeholder="ENTER YOUR NAME"
+            autocomplete="name"
+            required
+          />
+          <input
+            id="finder-name"
+            class="name-input"
+            maxlength="30"
+            placeholder="ENTER PARTNER'S NAME"
+            required
+          />
+          <h2>SELECT THEIR "PUNISHMENT" IF YOU WIN<br /></h2>
+          <div
+            id="owe-grid"
+            class="owe-grid"
+            aria-label="Choose your You Owe Me card"
+          ></div>
+          <button
+            id="ready-button"
+            class="primary-button"
+            type="submit"
+            disabled
+          >
+            READY TO HIDE? <span>YES</span>
+          </button>
+          <p class="price-note">Ksh20 only you enjoy 6 FULL GAME ROUNDS</p>
+        </form>
+        <div class="home-links">
+          <button type="button" data-info="howto">HOW TO PLAY</button>
+          <button type="button" data-info="faq">FAQ</button>
+        </div>
+      </section>
 
-.owe-card img {
-  display: block;
-  width: 90%;
-  height: auto;
-  margin: 0 auto;
-}
+      <section id="waiting-hider" class="screen">
+        <div class="game-panel waiting-panel">
+          <div class="cycle-pill">
+            CYCLE <span id="waiting-cycle">1</span> OF 6
+          </div>
+          <h1>WAITING FOR YOUR<br />PARTNER TO START THE CHALLENGE</h1>
+          <div class="hider-stage">
+            <img
+              src="./assets/mascot-door.webp"
+              alt="Mascot hiding behind a door"
+            />
+          </div>
+          <div class="vertical-timer">
+            <div id="hider-timer-fill" class="vertical-timer-fill"></div>
+          </div>
+        </div>
+      </section>
 
-.owe-card.selected {
-  border-color: #ffca05;
-  box-shadow: 0 0 0 3px rgba(255, 202, 5, 0.28);
-}
-.primary-button,
-.secondary-button {
-  border: 0;
-  border-radius: 13px;
-  min-height: 58px;
-  padding: 12px 22px;
-  font-size: clamp(15px, 4.1vw, 20px);
-  font-weight: 900;
-  cursor: pointer;
-}
-.primary-button {
-  background: linear-gradient(#1687ef, #0758c7);
-  color: #fff;
-  box-shadow: 0 6px 0 #06429a;
-}
-.primary-button span {
-  color: #ffd400;
-}
-.primary-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-.secondary-button {
-  background: #5b5d61;
-  color: #fff;
-}
-.home-card .primary-button {
-  display: block;
-  width: 70%;
-  margin: 10px auto 0;
-}
-.price-note {
-  text-align: center;
-  color: #043281;
-  font-size: clamp(13px, 3.7vw, 17px);
-  font-weight: 900;
-  margin: 9px 0 0;
-}
-.home-links {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  padding: 12px 0;
-}
-.home-links button {
-  background: none;
-  border: 0;
-  color: #1554bd;
-  font-weight: 800;
-  cursor: pointer;
-}
-.game-panel {
-  position: relative;
-  background: rgba(255, 255, 255, 0.94);
-  border-radius: 20px;
-  padding: 14px 9px 18px;
-  min-height: 0;
-  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08);
-}
-.cycle-pill {
-  display: inline-block;
-  background: #1554bd;
-  color: #fff;
-  border-radius: 999px;
-  padding: 6px 11px;
-  font-weight: 900;
-  margin: 0 auto 7px;
-  position: relative;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.game-panel h1 {
-  text-align: center;
-  color: #1554bd;
-  font-size: clamp(20px, 6.5vw, 30px);
-  line-height: 1.05;
-  margin: 5px 0 7px;
-  font-weight: 950;
-}
-.round-label {
-  text-align: center;
-  font-size: clamp(17px, 5.4vw, 25px);
-  font-weight: 950;
-  margin: 5px 0 7px;
-}
-.finder-timer {
-  width: clamp(54px, 16vw, 78px);
-  height: clamp(54px, 16vw, 78px);
-  border-radius: 50%;
-  background: #ffd91b;
-  border: 7px solid #fff;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.28);
-  display: grid;
-  place-items: center;
-  font-size: clamp(25px, 8vw, 34px);
-  font-weight: 950;
-  margin: 0 auto 8px;
-}
-.door-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px 6px;
-  max-width: 690px;
-  margin: 0 auto;
-  padding: 2px;
-  transition: transform 0.75s, opacity 0.5s;
-}
-.door {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  cursor: pointer;
-  min-width: 0;
-  position: relative;
-  transition: transform 0.75s cubic-bezier(0.2, 0.85, 0.25, 1), opacity 0.5s;
-}
-.door:disabled {
-  cursor: default;
-}
-.door .door-art {
-  width: 100%;
-  max-height: clamp(78px, 17dvh, 145px);
-  object-fit: contain;
-  display: block;
-  filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.18));
-}
-.door .wrong-mark {
-  position: absolute;
-  width: 34%;
-  height: 34%;
-  object-fit: contain;
-  left: 33%;
-  top: 33%;
-  z-index: 3;
-  display: none;
-  pointer-events: none;
-}
-.door .mascot-mini {
-  position: absolute;
-  width: 34%;
-  height: 44%;
-  object-fit: contain;
-  left: 33%;
-  top: 27%;
-  z-index: 4;
-  display: none;
-  pointer-events: none;
-}
-.door.correct .mascot-mini {
-  display: block;
-}
-.door.correct {
-  transform: scale(1.08);
-}
-.door.selected {
-  transform: scale(0.96);
-}
-.door.wrong {
-  animation: wiggle 0.45s;
-}
-.door-grid.transition-away .door {
-  transform: scale(0.1);
-  opacity: 0;
-}
-@keyframes wiggle {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  25% {
-    transform: translateX(-9px);
-  }
-  75% {
-    transform: translateX(9px);
-  }
-}
-.continue-button {
-  display: block;
-  margin: 12px auto 0;
-  min-width: 180px;
-}
-.continue-button.start-top {
-  position: absolute;
-  top: 68px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
-}
-.finder-panel .start-top ~ .door-grid {
-  margin-top: 52px;
-}
-.hider-stage {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: clamp(300px, 52dvh, 430px);
-}
-.hider-stage img {
-  width: min(60vw, 330px);
-  max-height: clamp(260px, 48dvh, 420px);
-  object-fit: contain;
-  transition: transform 0.75s, opacity 0.5s;
-}
-.hider-stage.zoom-away img {
-  transform: scale(0.1);
-  opacity: 0;
-}
-.vertical-timer {
-  position: absolute;
-  right: 10px;
-  top: 150px;
-  height: clamp(250px, 55dvh, 380px);
-  width: 9px;
-  border: 2px solid #1554bd;
-  border-radius: 10px;
-  background: #fff;
-  overflow: hidden;
-}
-.vertical-timer-fill {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 0;
-  background: #1554bd;
-  transition: height 0.08s linear;
-}
-.hider-result {
-  text-align: center;
-  font-size: clamp(17px, 5vw, 24px);
-  font-weight: 950;
-  color: #1554bd;
-  min-height: 40px;
-}
-.waiting-panel h1 {
-  font-size: clamp(20px, 6.5vw, 30px);
-  margin-top: 30px;
-}
-.waiting-panel .hider-stage {
-  min-height: 500px;
-}
-.outcome-panel {
-  padding-top: 18px;
-  text-align: center;
-}
-.outcome-badge img {
-  width: min(72vw, 520px);
-  max-height: 150px;
-  object-fit: contain;
-}
-.outcome-panel h1 {
-  color: #1c1c1c;
-  font-size: clamp(22px, 7vw, 32px);
-  margin: 12px 0;
-}
-.outcome-card-wrap {
-  max-width: 280px;
-  margin: 0 auto 12px;
-}
-.outcome-card-wrap img {
-  width: 100%;
-  display: block;
-  border-radius: 18px;
-}
-.outcome-actions {
-  display: grid;
-  gap: 8px;
-  max-width: 420px;
-  margin: 20px auto;
-}
-.final-copy {
-  font-size: clamp(21px, 6vw, 28px);
-  color: #1554bd;
-  font-weight: 950;
-  line-height: 1.1;
-  margin: 25px;
-}
-.modal {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: rgba(0, 0, 0, 0.62);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-}
-.modal.hidden {
-  display: none;
-}
-.modal-card {
-  width: min(92vw, 520px);
-  background: #fff;
-  border-radius: 26px;
-  padding: 28px 22px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  position: relative;
-  text-align: center;
-}
-.modal-card h2 {
-  color: #1554bd;
-  font-size: clamp(21px, 6vw, 28px);
-  margin: 0 0 12px;
-}
-.modal-close {
-  position: absolute;
-  right: 12px;
-  top: 8px;
-  background: none;
-  border: 0;
-  font-size: clamp(25px, 8vw, 34px);
-  cursor: pointer;
-  color: #555;
-}
-.link-card input {
-  font-size: 13px;
-}
-.link-actions {
-  display: grid;
-  gap: 12px;
-  margin-top: 16px;
-}
-.payment-status {
-  min-height: 24px;
-  font-weight: 800;
-  color: #1554bd;
-}
-.claimed-card h2 {
-  color: #20242b;
-  font-size: 25px;
-}
-.yellow-copy {
-  color: #f0b900;
-  font-weight: 950;
-  font-size: 23px;
-}
-.toast {
-  position: fixed;
-  left: 50%;
-  top: 14px;
-  transform: translate(-50%, -150%);
-  z-index: 2000;
-  background: #20242b;
-  color: #fff;
-  border-radius: 14px;
-  padding: 12px 18px;
-  font-weight: 800;
-  transition: transform 0.25s;
-}
-.toast.show {
-  transform: translate(-50%, 0);
-}
-.opener {
-  position: fixed;
-  inset: 0;
-  z-index: 3000;
-  background: #1554bd;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.opener img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.opener.hide {
-  animation: fadeout 0.35s forwards;
-}
-@keyframes fadeout {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-.info-screen {
-  padding-top: 56vw;
-}
-.info-card {
-  position: relative;
-}
-.info-card h1 {
-  color: #1554bd;
-  text-align: center;
-}
-.info-card p,
-.info-card li {
-  font-size: 17px;
-  line-height: 1.45;
-}
-.close-info {
-  position: absolute;
-  right: 12px;
-  top: 6px;
-  border: 0;
-  background: none;
-  font-size: clamp(25px, 8vw, 34px);
-}
-.hidden {
-  display: none !important;
-}
-.confetti-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 2500;
-  pointer-events: none;
-  overflow: hidden;
-}
-.confetti-layer span {
-  position: absolute;
-  top: -20px;
-  width: 10px;
-  height: 18px;
-  background: #ffd21a;
-  animation: confettiDrop 2.2s ease-in forwards;
-}
-.confetti-layer span:nth-child(3n) {
-  background: #1554bd;
-}
-.confetti-layer span:nth-child(4n) {
-  background: #e83c55;
-}
-.confetti-layer span:nth-child(5n) {
-  background: #fff;
-}
-.confetti-layer span:nth-child(2n) {
-  width: 7px;
-  height: 12px;
-}
-@keyframes confettiDrop {
-  to {
-    transform: translateY(110vh) rotate(720deg);
-    opacity: 0;
-  }
-}
-@media (max-width: 600px) {
-  .screen {
-    padding: clamp(180px, 52vw, 230px) 8px 12px;
-  }
-  .home-card {
-    padding: 10px 8px 14px;
-  }
-  .home-card h2,
-  .owe-select-panel h1 {
-    font-size: 18px;
-    margin: 10px 0 8px;
-  }
-  .owe-grid {
-    gap: 7px;
-    padding: 5px;
-    max-height: 42dvh;
-    border-radius: 15px;
-  }
-  .owe-card {
-    border-radius: 11px;
-  }
-  .game-panel {
-    padding: 10px 6px 14px;
-    border-radius: 16px;
-  }
-  .game-panel h1 {
-    font-size: 22px;
-  }
-  .round-label {
-    font-size: 18px;
-  }
-  .finder-timer {
-    margin-bottom: 5px;
-    border-width: 5px;
-  }
-  .door-grid {
-    gap: 4px 4px;
-  }
-  .door .door-art {
-    max-height: clamp(72px, 16dvh, 125px);
-  }
-  .continue-button.start-top {
-    top: 58px;
-  }
-  .finder-panel .start-top ~ .door-grid {
-    margin-top: 42px;
-  }
-  .vertical-timer {
-    right: 6px;
-    top: 132px;
-    height: 52dvh;
-    width: 8px;
-  }
-  .hider-stage {
-    min-height: 46dvh;
-  }
-  .hider-stage img {
-    width: min(58vw, 300px);
-    max-height: 44dvh;
-  }
-  .waiting-panel .hider-stage {
-    min-height: 48dvh;
-  }
-  .outcome-panel h1 {
-    font-size: 23px;
-  }
-  .outcome-badge img {
-    max-height: 135px;
-  }
-  .outcome-card-wrap {
-    max-width: 230px;
-  }
-  .primary-button,
-  .secondary-button {
-    font-size: 15px;
-    min-height: 44px;
-    padding: 8px 12px;
-  }
-  .home-links {
-    gap: 12px;
-    padding: 9px 0;
-    font-size: 11px;
-  }
-  .info-screen {
-    padding-top: 180px;
-  }
-}
+      <section id="finder" class="screen">
+        <div class="game-panel finder-panel">
+          <div class="cycle-pill">
+            CYCLE <span id="finder-cycle">1</span> OF 6
+          </div>
+          <h1>WHERE IS <span id="finder-target">YOUR PARTNER</span>?</h1>
+          <div class="round-label">
+            ROUND <span id="finder-round">1</span>/10
+          </div>
+          <div id="finder-timer" class="finder-timer">8</div>
+          <div id="door-grid" class="door-grid"></div>
+          <button id="continue-game" class="primary-button continue-button">
+            CONTINUE GAME
+          </button>
+        </div>
+      </section>
+
+      <section id="hider-live" class="screen">
+        <div class="game-panel hider-live-panel">
+          <div class="cycle-pill">
+            CYCLE <span id="hider-live-cycle">1</span> OF 6
+          </div>
+          <h1>
+            WILL <span id="hider-live-finder">YOUR PARTNER</span> FIND YOU?
+          </h1>
+          <div class="round-label">
+            ROUND <span id="hider-live-round">1</span>/10
+          </div>
+          <div id="hider-live-stage" class="hider-stage live">
+            <img
+              src="./assets/mascot-door.webp"
+              alt="Mascot hiding behind a door"
+            />
+          </div>
+          <div class="vertical-timer live">
+            <div id="hider-live-timer-fill" class="vertical-timer-fill"></div>
+          </div>
+          <div id="hider-live-result" class="hider-result"></div>
+        </div>
+      </section>
+
+      <section id="cycle-outcome" class="screen">
+        <div class="game-panel outcome-panel">
+          <div id="outcome-badge" class="outcome-badge"></div>
+          <h1 id="outcome-title"></h1>
+          <div id="outcome-card-wrap" class="outcome-card-wrap"></div>
+          <div class="outcome-actions">
+            <button id="your-turn-button" class="primary-button">
+              YOUR TURN TO HIDE
+            </button>
+            <button id="new-challenge-button" class="secondary-button">
+              CREATE A NEW HIDING CHALLENGE
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="owe-select" class="screen">
+        <div class="game-panel owe-select-panel">
+          <div class="cycle-pill">YOUR TURN TO HIDE</div>
+          <h1>SELECT THEIR "PUNISHMENT" IF YOU WIN<br /></h1>
+          <div id="revenge-owe-grid" class="owe-grid"></div>
+          <button id="start-revenge" class="primary-button" disabled>
+            START
+          </button>
+          <button id="revenge-new-challenge" class="secondary-button">
+            CREATE A NEW HIDING CHALLENGE
+          </button>
+        </div>
+      </section>
+
+      <section id="final-outcome" class="screen">
+        <div class="game-panel outcome-panel final-panel">
+          <div id="final-badge" class="outcome-badge"></div>
+          <h1 id="final-title">GAME COMPLETE</h1>
+          <div id="final-card-wrap" class="outcome-card-wrap"></div>
+          <p class="final-copy">LOVE STAYS CONNECTED.<br />LOVE STAYS FUN.</p>
+          <button id="final-new-challenge" class="primary-button">
+            CREATE A NEW HIDING CHALLENGE
+          </button>
+        </div>
+      </section>
+
+      <section id="info-screen" class="screen info-screen">
+        <div class="card info-card">
+          <button class="close-info" data-close-info>×</button>
+          <h1 id="info-heading">HOW TO PLAY</h1>
+          <div id="info-body"></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="payment-modal" class="modal hidden">
+      <div class="modal-card">
+        <button class="modal-close" data-close-payment>×</button>
+        <h2>PAY KSH20</h2>
+        <p>Enter the M-PESA number.</p>
+        <input
+          id="mpesa-phone"
+          class="name-input"
+          inputmode="numeric"
+          placeholder="07XXXXXXXX"
+          maxlength="13"
+        />
+        <button id="pay-button" class="primary-button">
+          SEND M-PESA PROMPT
+        </button>
+        <p id="payment-status" class="payment-status"></p>
+      </div>
+    </div>
+
+    <div id="link-modal" class="modal hidden">
+      <div class="modal-card link-card">
+        <h2>YOUR CHALLENGE IS READY</h2>
+        <p>Send this challenge to your partner.</p>
+        <input id="challenge-link" readonly />
+        <div class="link-actions">
+          <button id="whatsapp-button" class="primary-button">
+            SEND VIA WHATSAPP
+          </button>
+          <button id="done-link" class="secondary-button">DONE</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="claimed-modal" class="modal hidden">
+      <div class="modal-card claimed-card">
+        <button class="modal-close" data-close-claimed>×</button>
+        <h2>SORRY, CHALLANGE ALREADY CLAIMED.</h2>
+        <p class="yellow-copy">CREATE YOUR OWN. ITS EASY.</p>
+      </div>
+    </div>
+
+    <div id="busy-modal" class="modal hidden">
+      <div class="modal-card claimed-card">
+        <button class="modal-close" data-close-busy>×</button>
+        <h2>TELL YOUR PARTNER YOU ARE READY TO PLAY, THEY LOG IN.</h2>
+      </div>
+    </div>
+
+    <script src="./script.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () =>
+          navigator.serviceWorker.register("./sw.js").catch(() => {})
+        );
+      }
+    </script>
+  </body>
+</html>
