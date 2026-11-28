@@ -23,11 +23,11 @@ const OWE_CARDS = [
 ];
 
 const state = {
-  challengeId:null, challengeToken:null, role:null, initialRole:null,
+  challengeId:null, challengeToken:null, shareCode:null, role:null, initialRole:null,
   ownerKey:null, finderAccessKey:null, currentFinderKey:null,
   selectedOwe:null, cycle:1, round:1, lastState:null,
   transitionTimer:null, countdownTimer:null, pollTimer:null,
-  polling:false, roundRunning:false, offsetMs:0, musicStarted:false
+  polling:false, roundRunning:false, offsetMs:0, musicStarted:false, resolvingKey:null, outcomeKey:null, finalKey:null
 };
 
 const $ = id => document.getElementById(id);
@@ -72,13 +72,13 @@ function stopMusic(){const audio=$('bg-music');if(audio){audio.pause();audio.cur
 function activeChallengeSave(){
   localStorage.setItem('fmc_active_challenge',JSON.stringify({
     challengeId:state.challengeId,role:state.role,initialRole:state.initialRole,
-    challengeToken:state.challengeToken,finderAccessKey:state.finderAccessKey,
+    challengeToken:state.challengeToken,shareCode:state.shareCode,finderAccessKey:state.finderAccessKey,
     currentFinderKey:state.currentFinderKey
   }));
 }
 function clearActiveSession(){
   localStorage.removeItem('fmc_active_challenge');
-  state.challengeId=null;state.role=null;state.challengeToken=null;
+  state.challengeId=null;state.role=null;state.challengeToken=null;state.shareCode=null;
   state.finderAccessKey=null;state.currentFinderKey=null;state.lastState=null;
   stopPolling();stopMusic();
 }
@@ -158,12 +158,16 @@ async function renderState(s){
     state.currentFinderKey=localRole==='finder'?state.ownerKey:state.finderAccessKey;
     activeChallengeSave();
   }
-  if(s.phase==='completed'){clearCountdown();stopHiderBar();stopMusic();showFinal(s);return;}
+  if(s.phase==='completed'){clearCountdown();stopHiderBar();stopMusic();stopPolling();showFinal(s);return;}
   if(s.phase==='forfeited'){clearCountdown();stopHiderBar();stopMusic();show('home');return;}
   if(s.phase==='cycle_outcome'){clearCountdown();stopHiderBar();stopMusic();showCycleOutcome(s);return;}
   if(s.phase==='waiting_to_start'){
     clearCountdown();stopHiderBar();
-    if(localRole==='hider')showWaiting(s);else showFinderReady(s);
+    if(localRole==='hider'){
+      if(Number(s.current_cycle||1)===1)showWaiting(s);
+      return;
+    }
+    showFinderReady(s);
     return;
   }
   if(s.phase==='round_active'){
@@ -186,34 +190,47 @@ function showWaiting(s){
 }
 function showFinderReady(s){
   $('finder-cycle').textContent=s.current_cycle;$('finder-round').textContent=s.current_round;$('finder-target').textContent=s.current_hider_name;
-  buildDoors(s.door_count,null,null);$('finder-timer').textContent='8';
+  buildDoors(s.door_count,null,null);$('finder-timer').textContent='8';$('finder-new-challenge').classList.remove('hidden');
   const button=$('continue-game');button.classList.remove('hidden');button.textContent=s.current_cycle>1?'START':'CONTINUE GAME';
   button.classList.toggle('start-top',s.current_cycle>1);show('finder');
 }
 function showFinderLive(s){
   $('finder-cycle').textContent=s.current_cycle;$('finder-round').textContent=s.current_round;$('finder-target').textContent=s.current_hider_name;
-  $('continue-game').classList.add('hidden');$('continue-game').classList.remove('start-top');
+  $('continue-game').classList.add('hidden');$('continue-game').classList.remove('start-top');$('finder-new-challenge').classList.add('hidden');
   buildDoors(s.door_count,null,null);show('finder');startCountdown(Date.parse(s.round_deadline_at));
 }
 function showFinderResolving(s){
+  const key=`${s.current_cycle}:${s.current_round}:${s.round_result}:${s.correct_door}:${s.selected_door}`;
+  if(state.resolvingKey===`f:${key}`)return;
+  state.resolvingKey=`f:${key}`;
   $('finder-cycle').textContent=s.current_cycle;$('finder-round').textContent=s.current_round;$('finder-target').textContent=s.current_hider_name;
-  $('continue-game').classList.add('hidden');buildDoors(s.door_count,s.correct_door,s.selected_door);
+  $('continue-game').classList.add('hidden');$('finder-new-challenge').classList.add('hidden');buildDoors(s.door_count,s.correct_door,s.selected_door);
   const buttons=[...document.querySelectorAll('.door')];buttons.forEach((b,i)=>b.disabled=true);
   if(s.round_result==='NOT FOUND'){$('finder-panel')?.classList.add('not-found');}
-  show('finder');
-  setTimeout(animateDoorsAway,850);
-  $('finder-timer').textContent='0';
+  show('finder');$('finder-timer').textContent='0';
+  setTimeout(animateDoorsAway,1800);
 }
 function showHiderLive(s){
   $('hider-live-cycle').textContent=s.current_cycle;$('hider-live-round').textContent=s.current_round;$('hider-live-finder').textContent=s.current_finder_name;
   $('hider-live-result').textContent='';
-  const stage=$('hider-live-stage');stage.classList.remove('zoom-away');show('hider-live');
+  const stage=$('hider-live-stage');stage.classList.remove('zoom-away','stamp-away');
+  const stamp=$('hider-live-stamp');stamp.src='';stamp.classList.add('hidden');
+  show('hider-live');
   startHiderBar(Date.parse(s.round_deadline_at));
 }
 function showHiderResolving(s){
+  const key=`${s.current_cycle}:${s.current_round}:${s.round_result}`;
+  if(state.resolvingKey===`h:${key}`)return;
+  state.resolvingKey=`h:${key}`;
   $('hider-live-cycle').textContent=s.current_cycle;$('hider-live-round').textContent=s.current_round;$('hider-live-finder').textContent=s.current_finder_name;
-  stopHiderBar();$('hider-live-result').textContent=s.round_result==='FOUND'?'FOUND':'NOT FOUND';
-  $('hider-live-stage').classList.add('zoom-away');show('hider-live');
+  stopHiderBar();$('hider-live-result').textContent='';
+  const stage=$('hider-live-stage');stage.classList.remove('zoom-away','stamp-away');
+  const stamp=$('hider-live-stamp');stamp.src=`./assets/${s.round_result==='FOUND'?'found.webp':'lost.webp'}`;stamp.classList.remove('hidden');
+  show('hider-live');
+  setTimeout(()=>{
+    stage.classList.add('stamp-away');
+    setTimeout(()=>stage.classList.add('zoom-away'),650);
+  },1800);
 }
 function scheduleAdvance(){
   if(state.transitionTimer)return;
@@ -227,7 +244,7 @@ function scheduleAdvance(){
       }
       await syncState();
     }catch(e){console.warn(e.message)}
-  },1350);
+  },2400);
 }
 async function timeoutRound(){
   try{await api(GAME_URL,{action:'timeout_round',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey});await syncState();}
@@ -250,32 +267,45 @@ function showCycleOutcome(s){
   const outcomeFinder=s.outcome_finder_name||s.finder_name;
   const viewerRole=roleForCycle(outcomeCycle);
   const owe=outcomeOweIndex(s);
-  const badge=$('outcome-badge');
-  badge.innerHTML=`<img src="./assets/${outcomeResult==='FOUND'?'found.webp':'lost.webp'}" alt="${outcomeResult}">`;
-  $('outcome-card-wrap').innerHTML=owe===null?'':`<img src="./assets/${OWE_CARDS[owe]}" alt="You Owe Me">`;
-  const finderWon=outcomeResult==='FOUND';
-  $('outcome-title').textContent=viewerRole==='finder'
-    ?(finderWon?`${outcomeHider} OWES YOU...`:`YOU OWE ${outcomeHider}`)
-    :(finderWon?`YOU OWE ${outcomeFinder}`:`${outcomeFinder} OWES YOU...`);
+  const key=`${outcomeCycle}:${outcomeResult}:${owe}:${viewerRole}`;
+  if(state.outcomeKey===key)return;
+  state.outcomeKey=key;state.resolvingKey=null;
+  const finderView=$('finder-cycle-outcome-view'),hiderView=$('hider-cycle-outcome-view');
   const yourTurn=$('your-turn-button'),newChallenge=$('new-challenge-button');
-  yourTurn.classList.toggle('hidden',viewerRole!=='finder'||outcomeCycle>=TOTAL_CYCLES);
-  newChallenge.classList.remove('hidden');
-  show('cycle-outcome');
-  if(finderWon){dropConfetti();}
+  const finderWon=outcomeResult==='FOUND';
+  if(viewerRole==='hider'){
+    finderView.classList.add('hidden');hiderView.classList.remove('hidden');
+    const stage=hiderView.querySelector('.hider-outcome-stage');stage.classList.remove('zoom-away','stamp-away');
+    const stamp=$('hider-outcome-stamp');stamp.src=`./assets/${finderWon?'found.webp':'lost.webp'}`;stamp.classList.remove('hidden');
+    $('hider-outcome-ready').classList.add('hidden');yourTurn.classList.add('hidden');newChallenge.classList.add('hidden');show('cycle-outcome');
+    setTimeout(()=>{stage.classList.add('stamp-away');setTimeout(()=>{stage.classList.add('zoom-away');$('hider-outcome-ready').classList.remove('hidden');},650);},1800);
+    return;
+  }
+  hiderView.classList.add('hidden');finderView.classList.remove('hidden');
+  $('outcome-badge').innerHTML=`<img src="./assets/${finderWon?'found.webp':'lost.webp'}" alt="${outcomeResult}">`;
+  $('outcome-card-wrap').innerHTML=owe===null?'':`<img src="./assets/${OWE_CARDS[owe]}" alt="You Owe Me">`;
+  $('outcome-title').textContent=finderWon?`${outcomeHider} OWES YOU...`:`YOU OWE ${outcomeHider}`;
+  yourTurn.classList.toggle('hidden',outcomeCycle>=TOTAL_CYCLES);newChallenge.classList.remove('hidden');show('cycle-outcome');
+  if(finderWon)dropConfetti();
 }
 function showFinal(s){
   const outcomeCycle=Number(s.outcome_cycle||TOTAL_CYCLES),result=s.outcome_result||s.round_result;
   const hider=s.outcome_hider_name||s.hider_name,finder=s.outcome_finder_name||s.finder_name;
   const viewerRole=roleForCycle(outcomeCycle),finderWon=result==='FOUND',owe=outcomeOweIndex(s);
+  const key=`${outcomeCycle}:${result}:${owe}:${viewerRole}`;
+  if(state.finalKey===key)return;
+  state.finalKey=key;state.resolvingKey=null;
+  if(viewerRole==='hider'){
+    $('final-finder-view').classList.add('hidden');$('final-hider-view').classList.remove('hidden');
+    const stamp=$('final-hider-stamp');stamp.src=`./assets/${finderWon?'found.webp':'lost.webp'}`;stamp.classList.remove('hidden');
+    const stage=$('final-hider-view').querySelector('.hider-outcome-stage');stage.classList.remove('zoom-away','stamp-away');show('final-outcome');
+    setTimeout(()=>{stage.classList.add('stamp-away');setTimeout(()=>stage.classList.add('zoom-away'),650);},1800);return;
+  }
+  $('final-hider-view').classList.add('hidden');$('final-finder-view').classList.remove('hidden');
   $('final-badge').innerHTML=`<img src="./assets/${finderWon?'found.webp':'lost.webp'}" alt="${result}">`;
-  $('final-title').textContent=viewerRole==='finder'
-    ?(finderWon?`${hider} OWES YOU...`:`YOU OWE ${hider}`)
-    :(finderWon?`YOU OWE ${finder}`:`${finder} OWES YOU...`);
-  $('final-card-wrap')?.replaceChildren();
-  const wrap=$('final-card-wrap');
-  if(wrap&&owe!==null)wrap.innerHTML=`<img src="./assets/${OWE_CARDS[owe]}" alt="You Owe Me">`;
-  show('final-outcome');
-  if(finderWon)dropConfetti();
+  $('final-title').textContent=finderWon?`${hider} OWES YOU...`:`YOU OWE ${hider}`;
+  $('final-card-wrap')?.replaceChildren();const wrap=$('final-card-wrap');if(wrap&&owe!==null)wrap.innerHTML=`<img src="./assets/${OWE_CARDS[owe]}" alt="You Owe Me">`;
+  show('final-outcome');if(finderWon)dropConfetti();
 }
 function dropConfetti(){
   const layer=document.createElement('div');layer.className='confetti-layer';
@@ -283,6 +313,7 @@ function dropConfetti(){
   document.body.appendChild(layer);setTimeout(()=>layer.remove(),2600);
 }
 
+$('finder-new-challenge').addEventListener('click',forfeitAndNew);
 $('continue-game').addEventListener('click',async()=>{
   $('continue-game').disabled=true;playMusic();
   try{await api(GAME_URL,{action:'start_round',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey});await syncState();}
@@ -292,7 +323,7 @@ $('continue-game').addEventListener('click',async()=>{
 function renderRevenge(){
   renderOweGrid('revenge-owe-grid',state.selectedOwe,index=>{state.selectedOwe=index;renderRevenge();$('start-revenge').disabled=false;});
 }
-$('your-turn-button').addEventListener('click',()=>{state.selectedOwe=null;renderRevenge();$('start-revenge').disabled=true;show('owe-select');});
+$('your-turn-button').addEventListener('click',()=>{stopPolling();state.selectedOwe=null;renderRevenge();$('start-revenge').disabled=true;show('owe-select');});
 $('start-revenge').addEventListener('click',async()=>{
   if(state.selectedOwe===null)return;
   $('start-revenge').disabled=true;
@@ -301,7 +332,8 @@ $('start-revenge').addEventListener('click',async()=>{
     const nextCycle=(state.lastState?.current_cycle||state.cycle)+1;
     state.role=roleForCycle(nextCycle);state.currentFinderKey=state.role==='finder'?state.ownerKey:state.finderAccessKey;activeChallengeSave();
     await syncState();
-  }catch(e){toast(e.message);$('start-revenge').disabled=false;}
+    startPolling();
+  }catch(e){toast(e.message);$('start-revenge').disabled=false;startPolling();}
 });
 $('revenge-new-challenge').addEventListener('click',forfeitAndNew);
 $('new-challenge-button').addEventListener('click',forfeitAndNew);
@@ -337,8 +369,9 @@ $('pay-button').addEventListener('click',async()=>{
       if(s.paid){
         const link=await api(GAME_URL,{action:'issue_link',owner_key:state.ownerKey,challenge_id:state.challengeId});
         state.challengeToken=link.challenge_token;
+        state.shareCode=link.share_code;
         activeChallengeSave();
-        const share=location.origin+location.pathname+'?challenge='+encodeURIComponent(state.challengeToken);
+        const share=location.origin+'/c/'+encodeURIComponent(state.shareCode);
         $('challenge-link').value=share;$('payment-modal').classList.add('hidden');$('link-modal').classList.remove('hidden');return;
       }
     }
@@ -347,7 +380,7 @@ $('pay-button').addEventListener('click',async()=>{
 });
 $('whatsapp-button').addEventListener('click',()=>{
   const link=$('challenge-link').value;
-  const text=`I made you a FIND ME challenge ❤️\nOpen this link and let’s play:\n${link}`;
+  const text=`LOVE STAYS CONNECTED. LOVE STAYS FUN! ❤️\n12 doors. 8 seconds. Can you FIND ME dear? Come let’s play.\n${link}`;
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
 });
 $('done-link').addEventListener('click',()=>{$('link-modal').classList.add('hidden');showWaiting({current_cycle:1});startPolling();});
@@ -368,18 +401,26 @@ function openInfo(which){
 }
 
 async function handleChallengeLink(){
-  const token=new URLSearchParams(location.search).get('challenge');if(!token)return false;
+  const params=new URLSearchParams(location.search);
+  const queryToken=params.get('challenge');
+  const pathMatch=location.pathname.match(/^\/c\/([A-Za-z0-9_-]{8,64})\/?$/);
+  const shortCode=pathMatch?pathMatch[1]:null;
+  const token=queryToken||shortCode;
+  const isShort=!!shortCode&&!queryToken;
+  if(!token)return false;
   const existing=loadActiveSession();
-  if(existing?.challengeToken===token&&existing.challengeId){
-    state.challengeId=existing.challengeId;state.role=existing.role;state.challengeToken=existing.challengeToken;
-    state.finderAccessKey=existing.finderAccessKey;state.currentFinderKey=existing.currentFinderKey;state.ownerKey=ownerKey();state.initialRole=existing.initialRole||'hider';startPolling();return true;
+  if(existing?.challengeId&&((isShort&&existing.shareCode===token)||(!isShort&&existing.challengeToken===token))){
+    state.challengeId=existing.challengeId;state.role=existing.role;state.challengeToken=existing.challengeToken;state.shareCode=existing.shareCode|| (isShort?token:null);
+    state.finderAccessKey=existing.finderAccessKey;state.currentFinderKey=existing.currentFinderKey;state.ownerKey=ownerKey();state.initialRole=(existing.role==='finder'&&(!existing.initialRole||existing.initialRole==='hider'))?'finder':(existing.initialRole||'hider');startPolling();return true;
   }
   try{
-    const publicState=await api(GAME_URL,{action:'public_status',challenge_token:token});
+    const publicPayload=isShort?{action:'public_status',share_code:token}:{action:'public_status',challenge_token:token};
+    const publicState=await api(GAME_URL,publicPayload);
     if(!publicState.available)return false;
-    state.challengeToken=token;state.ownerKey=ownerKey();state.finderAccessKey=finderAccessKey();
-    const claimed=await api(GAME_URL,{action:'claim',challenge_token:token,finder_owner_key:state.ownerKey,finder_access_key:state.finderAccessKey});
-    state.challengeId=claimed.state.id;state.role='finder';state.initialRole='hider';state.currentFinderKey=state.finderAccessKey;activeChallengeSave();startPolling();return true;
+    state.challengeToken=isShort?null:token;state.shareCode=isShort?token:null;state.ownerKey=ownerKey();state.finderAccessKey=finderAccessKey();
+    const claimPayload=isShort?{action:'claim',share_code:token,finder_owner_key:state.ownerKey,finder_access_key:state.finderAccessKey}:{action:'claim',challenge_token:token,finder_owner_key:state.ownerKey,finder_access_key:state.finderAccessKey};
+    const claimed=await api(GAME_URL,claimPayload);
+    state.challengeId=claimed.state.id;state.role='finder';state.initialRole='finder';state.currentFinderKey=state.finderAccessKey;activeChallengeSave();startPolling();return true;
   }catch(e){
     if(e.message.includes('CHALLANGE ALREADY CLAIMED')){$('claimed-modal').classList.remove('hidden');return true;}
     if(e.message.includes('TELL YOUR PARTNER')){$('busy-modal').classList.remove('hidden');return true;}
@@ -407,3 +448,6 @@ async function restore(){
 }
 window.addEventListener('beforeunload',()=>stopPolling());
 setTimeout(()=>{$('opener').classList.add('hide');setTimeout(()=>{$('opener').remove();restore();},380);},2000);
+
+
+document.addEventListener('pointerdown',()=>{if(state.role==='hider')playMusic();},{passive:true});
