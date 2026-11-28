@@ -1,0 +1,50 @@
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;background:#fff;color:#20242b}
+body{overflow-x:hidden}.app{min-height:100vh}
+#bg-music{display:none}
+.screen{display:none;min-height:100vh;background:#fff url('./assets/background.webp') center top/100% auto no-repeat;padding:500px 14px 32px}
+.screen.active{display:block}.hero-spacer{height:490px}
+.card,.game-panel{max-width:760px;margin:0 auto}
+.home-card{background:rgba(255,255,255,.96);border-radius:26px;padding:20px 18px 28px;box-shadow:0 12px 40px rgba(0,0,0,.08)}
+.name-input{width:100%;height:60px;border:2px solid #9bbfe8;border-radius:18px;background:#fffdf5;padding:0 22px;text-align:center;font-size:20px;font-weight:800;color:#1554bd;outline:none;margin:8px 0;text-transform:uppercase}
+.name-input::placeholder{color:#86a8cf}.home-card h2,.owe-select-panel h1{font-size:24px;line-height:1.15;text-align:center;color:#1554bd;margin:24px 0 14px;font-weight:900}
+.owe-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-height:960px;overflow-y:auto;padding:10px;border:2px solid #b8d0eb;border-radius:22px;background:rgba(255,255,255,.7);overscroll-behavior:contain}
+.owe-card{border:3px solid transparent;background:#fff;border-radius:18px;padding:0;cursor:pointer;overflow:hidden;box-shadow:0 6px 15px rgba(0,0,0,.1);transition:transform .18s,box-shadow .18s,border-color .18s}
+.owe-card:hover{transform:translateY(-2px)}.owe-card img{display:block;width:100%;height:auto}.owe-card.selected{border-color:#ffca05;box-shadow:0 0 0 4px rgba(255,202,5,.28)}
+.primary-button,.secondary-button{border:0;border-radius:16px;min-height:58px;padding:12px 22px;font-size:20px;font-weight:900;cursor:pointer}
+.primary-button{background:linear-gradient(#1687ef,#0758c7);color:#fff;box-shadow:0 6px 0 #06429a}.primary-button span{color:#ffd400}.primary-button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.secondary-button{background:#5b5d61;color:#fff}.home-card .primary-button{display:block;width:100%;margin:20px auto 0}
+.price-note{text-align:center;color:#1554bd;font-size:17px;font-weight:900;margin:14px 0 0}.home-links{display:flex;justify-content:center;gap:24px;padding:20px 0}
+.home-links button{background:none;border:0;color:#1554bd;font-weight:800;cursor:pointer}
+.game-panel{position:relative;background:rgba(255,255,255,.94);border-radius:26px;padding:24px 14px 34px;min-height:650px;box-shadow:0 12px 35px rgba(0,0,0,.08)}
+.cycle-pill{display:inline-block;background:#1554bd;color:#fff;border-radius:999px;padding:8px 15px;font-weight:900;margin:0 auto 12px;position:relative;left:50%;transform:translateX(-50%)}
+.game-panel h1{text-align:center;color:#1554bd;font-size:30px;line-height:1.05;margin:10px 0 14px;font-weight:950}.round-label{text-align:center;font-size:25px;font-weight:950;margin:10px 0 12px}
+.finder-timer{width:82px;height:82px;border-radius:50%;background:#ffd91b;border:7px solid #fff;box-shadow:0 4px 15px rgba(0,0,0,.28);display:grid;place-items:center;font-size:34px;font-weight:950;margin:0 auto 18px}
+.door-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;max-width:690px;margin:0 auto;padding:8px;transition:transform .75s,opacity .5s}
+.door{border:0;background:transparent;padding:0;cursor:pointer;min-width:0;position:relative;transition:transform .75s cubic-bezier(.2,.85,.25,1),opacity .5s}.door:disabled{cursor:default}
+.door .door-art{width:100%;max-height:190px;object-fit:contain;display:block;filter:drop-shadow(0 5px 4px rgba(0,0,0,.18))}
+.door .wrong-mark{position:absolute;width:34%;height:34%;object-fit:contain;left:33%;top:33%;z-index:3;display:none;pointer-events:none}.door .mascot-mini{position:absolute;width:34%;height:44%;object-fit:contain;left:33%;top:27%;z-index:4;display:none;pointer-events:none}
+.door.correct .mascot-mini{display:block}.door.correct{transform:scale(1.08)}.door.selected{transform:scale(.96)}.door.wrong{animation:wiggle .45s}
+.door-grid.transition-away .door{transform:scale(.1);opacity:0}
+@keyframes wiggle{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+.continue-button{display:block;margin:20px auto 0;min-width:240px}.continue-button.start-top{position:absolute;top:104px;left:50%;transform:translateX(-50%);z-index:5}
+.finder-panel .start-top~.door-grid{margin-top:78px}
+.hider-stage{display:flex;justify-content:center;align-items:center;min-height:430px}.hider-stage img{width:min(74vw,420px);max-height:500px;object-fit:contain;transition:transform .75s,opacity .5s}
+.hider-stage.zoom-away img{transform:scale(.1);opacity:0}.vertical-timer{position:absolute;right:24px;top:210px;height:430px;width:12px;border:2px solid #1554bd;border-radius:10px;background:#fff;overflow:hidden}
+.vertical-timer-fill{position:absolute;left:0;bottom:0;width:100%;height:0;background:#1554bd;transition:height .08s linear}.hider-result{text-align:center;font-size:24px;font-weight:950;color:#1554bd;min-height:40px}
+.waiting-panel h1{font-size:30px;margin-top:30px}.waiting-panel .hider-stage{min-height:500px}
+.outcome-panel{padding-top:40px;text-align:center}.outcome-badge img{width:min(72vw,520px);max-height:210px;object-fit:contain}.outcome-panel h1{color:#1c1c1c;font-size:32px;margin:12px 0}
+.outcome-card-wrap{max-width:420px;margin:0 auto 22px}.outcome-card-wrap img{width:100%;display:block;border-radius:18px}.outcome-actions{display:grid;gap:14px;max-width:520px;margin:20px auto}
+.final-copy{font-size:28px;color:#1554bd;font-weight:950;line-height:1.1;margin:25px}
+.modal{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:18px}.modal.hidden{display:none}
+.modal-card{width:min(92vw,520px);background:#fff;border-radius:26px;padding:28px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3);position:relative;text-align:center}.modal-card h2{color:#1554bd;font-size:28px;margin:0 0 12px}
+.modal-close{position:absolute;right:12px;top:8px;background:none;border:0;font-size:34px;cursor:pointer;color:#555}.link-card input{font-size:13px}.link-actions{display:grid;gap:12px;margin-top:16px}.payment-status{min-height:24px;font-weight:800;color:#1554bd}
+.claimed-card h2{color:#20242b;font-size:25px}.yellow-copy{color:#f0b900;font-weight:950;font-size:23px}.toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-150%);z-index:2000;background:#20242b;color:#fff;border-radius:14px;padding:12px 18px;font-weight:800;transition:transform .25s}.toast.show{transform:translate(-50%,0)}
+.opener{position:fixed;inset:0;z-index:3000;background:#1554bd;display:flex;align-items:center;justify-content:center}.opener img{width:100%;height:100%;object-fit:cover}.opener.hide{animation:fadeout .35s forwards}@keyframes fadeout{to{opacity:0;visibility:hidden}}
+.info-screen{padding-top:530px}.info-card{position:relative}.info-card h1{color:#1554bd;text-align:center}.info-card p,.info-card li{font-size:17px;line-height:1.45}.close-info{position:absolute;right:12px;top:6px;border:0;background:none;font-size:34px}.hidden{display:none!important}
+.confetti-layer{position:fixed;inset:0;z-index:2500;pointer-events:none;overflow:hidden}.confetti-layer span{position:absolute;top:-20px;width:10px;height:18px;background:#ffd21a;animation:confettiDrop 2.2s ease-in forwards}.confetti-layer span:nth-child(3n){background:#1554bd}.confetti-layer span:nth-child(4n){background:#e83c55}.confetti-layer span:nth-child(5n){background:#fff}.confetti-layer span:nth-child(2n){width:7px;height:12px}@keyframes confettiDrop{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+@media(max-width:600px){
+ .screen{padding:420px 10px 22px;background-size:auto 420px}.hero-spacer{height:405px}.home-card{padding:14px 10px 20px}.home-card h2,.owe-select-panel h1{font-size:20px}
+ .owe-grid{gap:10px;padding:7px;max-height:790px}.game-panel{padding:18px 8px 25px}.game-panel h1{font-size:25px}.round-label{font-size:21px}.door-grid{gap:12px 8px}.door .door-art{max-height:140px}
+ .vertical-timer{right:10px;top:205px;height:360px}.hider-stage img{width:72vw}.waiting-panel .hider-stage{min-height:430px}.outcome-panel h1{font-size:26px}.primary-button,.secondary-button{font-size:17px}.continue-button.start-top{top:92px}.outcome-badge img{max-height:160px}
+}
