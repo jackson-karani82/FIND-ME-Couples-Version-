@@ -42,19 +42,18 @@ body {
   margin: 0 auto;
 }
 .name-input {
-  width: 70%;
+  width: 50%;
   height: clamp(24px, 7.5dvh, 38px);
   border: 2px solid #9bbfe8;
   border-radius: 18px;
   background: #fffdf5;
   padding: 0 22px;
   text-align: center;
-  font-size: clamp(11px, 4.1vw, 12px);
+  font-size: clamp(9px, 4.1vw, 12px);
   font-weight: 800;
   color: #1554bd;
   outline: none;
-  margin: 10px auto;
-  display: block;
+  margin: 5px auto;
   text-transform: uppercase;
 }
 .name-input::placeholder {
@@ -746,3 +745,7 @@ body {
     max-width:82%;
   }
 }
+
+
+.recovery-card .primary-button{width:100%;margin-top:8px}
+.recovery-card #recovery-status{margin-top:10px;font-size:13px}
