@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1554bd">
+  <meta name="description" content="FIND ME — Love Stays Connected. A quick two-person hiding challenge for couples.">
+  <meta property="og:title" content="FIND ME — Love Stays Connected">
+  <meta property="og:description" content="Love stays connected. Love stays fun.">
+  <meta property="og:image" content="/assets/background.webp">
+  <title>FIND ME — Love Stays Connected</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="opener" class="opener"><img src="./assets/opener-image.webp" alt="FIND ME — Love Stays Connected"></div>
+
+  <audio id="bg-music" src="./assets/music.mp3" preload="auto" loop></audio>
+  <main id="app" class="app">
+    <div id="toast" class="toast" aria-live="polite"></div>
+
+    <section id="home" class="screen active">
+      <div class="hero-spacer"></div>
+      <form id="challenge-form" class="card home-card">
+        <input id="hider-name" class="name-input" maxlength="30" placeholder="ENTER YOUR NAME" autocomplete="name" required>
+        <input id="finder-name" class="name-input" maxlength="30" placeholder="ENTER PARTNER'S NAME" required>
+        <h2>IF YOUR PARTNER LOSES,<br>WHAT WILL THEY OWE YOU?</h2>
+        <div id="owe-grid" class="owe-grid" aria-label="Choose your You Owe Me card"></div>
+        <button id="ready-button" class="primary-button" type="submit" disabled>READY TO HIDE? <span>YES</span></button>
+        <p class="price-note">Ksh20 only — you enjoy 6 full cycles</p>
+      </form>
+      <div class="home-links">
+        <button type="button" data-info="howto">HOW TO PLAY</button>
+        <button type="button" data-info="info">INFO</button>
+        <button type="button" data-info="faq">FAQ</button>
+      </div>
+    </section>
+
+    <section id="waiting-hider" class="screen">
+      <div class="game-panel waiting-panel">
+        <div class="cycle-pill">CYCLE <span id="waiting-cycle">1</span> OF 6</div>
+        <h1>WAITING FOR YOUR<br>PARTNER TO START THE CHALLENGE</h1>
+        <div class="hider-stage"><img src="./assets/mascot-door.webp" alt="Mascot hiding behind a door"></div>
+        <div class="vertical-timer"><div id="hider-timer-fill" class="vertical-timer-fill"></div></div>
+      </div>
+    </section>
+
+    <section id="finder" class="screen">
+      <div class="game-panel finder-panel">
+        <div class="cycle-pill">CYCLE <span id="finder-cycle">1</span> OF 6</div>
+        <h1>WHERE IS <span id="finder-target">YOUR PARTNER</span>?</h1>
+        <div class="round-label">ROUND <span id="finder-round">1</span>/10</div>
+        <div id="finder-timer" class="finder-timer">8</div>
+        <div id="door-grid" class="door-grid"></div>
+        <button id="continue-game" class="primary-button continue-button">CONTINUE GAME</button>
+      </div>
+    </section>
+
+    <section id="hider-live" class="screen">
+      <div class="game-panel hider-live-panel">
+        <div class="cycle-pill">CYCLE <span id="hider-live-cycle">1</span> OF 6</div>
+        <h1>WILL <span id="hider-live-finder">YOUR PARTNER</span> FIND YOU?</h1>
+        <div class="round-label">ROUND <span id="hider-live-round">1</span>/10</div>
+        <div id="hider-live-stage" class="hider-stage live"><img src="./assets/mascot-door.webp" alt="Mascot hiding behind a door"></div>
+        <div class="vertical-timer live"><div id="hider-live-timer-fill" class="vertical-timer-fill"></div></div>
+        <div id="hider-live-result" class="hider-result"></div>
+      </div>
+    </section>
+
+    <section id="cycle-outcome" class="screen">
+      <div class="game-panel outcome-panel">
+        <div id="outcome-badge" class="outcome-badge"></div>
+        <h1 id="outcome-title"></h1>
+        <div id="outcome-card-wrap" class="outcome-card-wrap"></div>
+        <div class="outcome-actions">
+          <button id="your-turn-button" class="primary-button">YOUR TURN TO HIDE</button>
+          <button id="new-challenge-button" class="secondary-button">CREATE A NEW HIDING CHALLENGE</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="owe-select" class="screen">
+      <div class="game-panel owe-select-panel">
+        <div class="cycle-pill">YOUR TURN TO HIDE</div>
+        <h1>IF YOUR PARTNER LOSES,<br>WHAT WILL THEY OWE YOU?</h1>
+        <div id="revenge-owe-grid" class="owe-grid"></div>
+        <button id="start-revenge" class="primary-button" disabled>START</button>
+        <button id="revenge-new-challenge" class="secondary-button">CREATE A NEW HIDING CHALLENGE</button>
+      </div>
+    </section>
+
+    <section id="final-outcome" class="screen">
+      <div class="game-panel outcome-panel final-panel">
+        <div id="final-badge" class="outcome-badge"></div>
+        <h1 id="final-title">GAME COMPLETE</h1>
+        <div id="final-card-wrap" class="outcome-card-wrap"></div>
+        <p class="final-copy">LOVE STAYS CONNECTED.<br>LOVE STAYS FUN.</p>
+        <button id="final-new-challenge" class="primary-button">CREATE A NEW HIDING CHALLENGE</button>
+      </div>
+    </section>
+
+    <section id="info-screen" class="screen info-screen">
+      <div class="card info-card">
+        <button class="close-info" data-close-info>×</button>
+        <h1 id="info-heading">HOW TO PLAY</h1>
+        <div id="info-body"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="payment-modal" class="modal hidden">
+    <div class="modal-card">
+      <button class="modal-close" data-close-payment>×</button>
+      <h2>PAY KSH20</h2>
+      <p>Enter the M-PESA number that should receive the payment prompt.</p>
+      <input id="mpesa-phone" class="name-input" inputmode="numeric" placeholder="07XXXXXXXX" maxlength="13">
+      <button id="pay-button" class="primary-button">SEND M-PESA PROMPT</button>
+      <p id="payment-status" class="payment-status"></p>
+    </div>
+  </div>
+
+  <div id="link-modal" class="modal hidden">
+    <div class="modal-card link-card">
+      <h2>YOUR CHALLENGE IS READY</h2>
+      <p>Send this challenge to your partner.</p>
+      <input id="challenge-link" readonly>
+      <div class="link-actions">
+        <button id="whatsapp-button" class="primary-button">SEND VIA WHATSAPP</button>
+        <button id="done-link" class="secondary-button">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="claimed-modal" class="modal hidden">
+    <div class="modal-card claimed-card">
+      <button class="modal-close" data-close-claimed>×</button>
+      <h2>SORRY, CHALLANGE ALREADY CLAIMED.</h2>
+      <p class="yellow-copy">CREATE YOUR OWN. ITS EASY.</p>
+    </div>
+  </div>
+
+  <div id="busy-modal" class="modal hidden">
+    <div class="modal-card claimed-card">
+      <button class="modal-close" data-close-busy>×</button>
+      <h2>TELL YOUR PARTNER YOU ARE READY TO PLAY, THEY LOG IN.</h2>
+    </div>
+  </div>
+
+  <script src="./script.js"></script>
+</body>
+</html>
