@@ -379,7 +379,7 @@ async function handleChallengeLink(){
     if(!publicState.available)return false;
     state.challengeToken=token;state.ownerKey=ownerKey();state.finderAccessKey=finderAccessKey();
     const claimed=await api(GAME_URL,{action:'claim',challenge_token:token,finder_owner_key:state.ownerKey,finder_access_key:state.finderAccessKey});
-    state.challengeId=claimed.state.id;state.role='finder';state.initialRole='hider';state.currentFinderKey=state.finderAccessKey;activeChallengeSave();startPolling();return true;
+    state.challengeId=claimed.state.id;state.role='finder';state.initialRole='finder';state.currentFinderKey=state.finderAccessKey;activeChallengeSave();startPolling();return true;
   }catch(e){
     if(e.message.includes('CHALLANGE ALREADY CLAIMED')){$('claimed-modal').classList.remove('hidden');return true;}
     if(e.message.includes('TELL YOUR PARTNER')){$('busy-modal').classList.remove('hidden');return true;}
@@ -391,7 +391,7 @@ async function restore(){
   state.ownerKey=ownerKey();
   const active=loadActiveSession();
   if(active?.challengeId){
-    state.challengeId=active.challengeId;state.role=active.role;state.initialRole=active.initialRole||'hider';state.challengeToken=active.challengeToken;
+    state.challengeId=active.challengeId;state.role=active.role;state.initialRole=(active.role==='finder'&&(!active.initialRole||active.initialRole==='hider'))?'finder':(active.initialRole||'hider');state.challengeToken=active.challengeToken;
     state.finderAccessKey=active.finderAccessKey||null;state.currentFinderKey=active.currentFinderKey||active.finderAccessKey||null;startPolling();return;
   }
   if(await handleChallengeLink())return;
