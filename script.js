@@ -94,7 +94,10 @@ async function recoverActiveGame(showModal=true){
   try{
     const result=await api(GAME_URL,{action:'recover_active_game',owner_key:owner,finder_access_key:access});
     state.ownerKey=owner;
-    state.finderAccessKey=access;
+    // Recovery may rotate the Finder access key server-side. Always use the
+    // newly issued key returned by the secure recovery action.
+    if(result.finder_access_key) state.finderAccessKey=result.finder_access_key;
+    else state.finderAccessKey=access;
     state.challengeId=result.challenge_id;
     state.challengeToken=null;
     state.role=result.role;
