@@ -398,10 +398,25 @@ $('done-link').addEventListener('click',()=>{$('link-modal').classList.add('hidd
 for(const el of document.querySelectorAll('[data-close-payment]'))el.addEventListener('click',()=>$('payment-modal').classList.add('hidden'));
 for(const el of document.querySelectorAll('[data-close-claimed]'))el.addEventListener('click',()=>{$('claimed-modal').classList.add('hidden');show('home')});
 for(const el of document.querySelectorAll('[data-close-busy]'))el.addEventListener('click',()=>{$('busy-modal').classList.add('hidden');show('home')});
-$('continue-recovery').addEventListener('click',()=>{
-  $('recovery-modal').classList.add('hidden');
-  if(state.challengeId&&state.role)startPolling();
-  else show('home');
+$('continue-recovery').addEventListener('click',async()=>{
+  $('continue-recovery').disabled=true;
+  $('recovery-status').textContent='OPENING YOUR GAME...';
+  try{
+    if(!state.challengeId||!state.role){
+      const ok=await recoverActiveGame(false);
+      if(!ok)throw new Error('YOUR ACTIVE GAME COULD NOT BE RECOVERED.');
+    }
+    $('recovery-modal').classList.add('hidden');
+    startPolling();
+    await sleep(250);
+    await syncState();
+    if(!state.lastState)throw new Error('YOUR GAME COULD NOT BE OPENED. PLEASE TRY AGAIN.');
+  }catch(e){
+    $('recovery-status').textContent=e.message;
+    $('recovery-modal').classList.remove('hidden');
+  }finally{
+    $('continue-recovery').disabled=false;
+  }
 });
 $('recovery-modal').addEventListener('click',e=>{
   if(e.target.matches('[data-close-recovery]')){
@@ -447,16 +462,23 @@ async function restore(){
 
   const active=loadActiveSession();
   if(active?.challengeId){
-    state.challengeId=active.challengeId;state.role=active.role;state.initialRole=active.initialRole||'hider';state.challengeToken=active.challengeToken;
-    state.finderAccessKey=active.finderAccessKey||state.finderAccessKey;state.currentFinderKey=active.currentFinderKey||((state.role==='finder')?state.ownerKey:state.finderAccessKey);
-    startPolling();return;
+    state.challengeId=active.challengeId;
+    state.role=active.role;
+    state.initialRole=active.initialRole||'hider';
+    state.challengeToken=active.challengeToken;
+    state.finderAccessKey=active.finderAccessKey||state.finderAccessKey;
+    state.currentFinderKey=active.currentFinderKey||((state.role==='finder')?state.ownerKey:state.finderAccessKey);
+    startPolling();
+    return;
   }
+
+  // IMPORTANT: check the player's own active game BEFORE processing a new
+  // challenge link. This makes recovery happen on the Finder's HOME screen too.
+  // A player cannot accidentally get stranded behind another challenge.
+  if(await recoverActiveGame(true))return;
 
   if(await handleChallengeLink())return;
 
-  // If the local session record was lost but the private owner identity remains,
-  // recover the player's active game instead of leaving them trapped by the backend lock.
-  if(await recoverActiveGame(true))return;
   show('home');
 }
 window.addEventListener('beforeunload',()=>stopPolling());
