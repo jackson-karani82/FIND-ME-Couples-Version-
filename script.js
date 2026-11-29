@@ -174,17 +174,31 @@ function startHiderBar(deadline){
 function stopHiderBar(){clearInterval(state._hiderBar);$('hider-live-timer-fill').style.height='0%';}
 
 async function syncState(){
-  if(!state.challengeId||!state.role||state.polling)return;
+  if(!state.challengeId||!state.role||state.polling)return false;
   state.polling=true;
   try{
     const key=state.role==='hider'?state.ownerKey:state.currentFinderKey;
-    if(!key)return;
+    if(!key)return false;
     const result=await api(GAME_URL,{action:'state',challenge_id:state.challengeId,viewer:state.role,key});
-    const s=result.state;state.lastState=s;state.cycle=s.current_cycle;state.round=s.current_round;setServerOffset(s.server_now);
+    const s=result.state;
+    state.lastState=s;
+    state.cycle=s.current_cycle;
+    state.round=s.current_round;
+    setServerOffset(s.server_now);
     await renderState(s);
-  }catch(e){console.warn(e.message)}finally{state.polling=false}
+    return true;
+  }catch(e){
+    console.warn(e.message);
+    return false;
+  }finally{
+    state.polling=false;
+  }
 }
-function startPolling(){stopPolling();state.pollTimer=setInterval(syncState,900);syncState();}
+function startPolling(){
+  stopPolling();
+  state.pollTimer=setInterval(syncState,900);
+  syncState();
+}
 function stopPolling(){clearInterval(state.pollTimer);state.pollTimer=null;clearInterval(state._hiderBar);clearTimeout(state.transitionTimer);clearCountdown();}
 
 async function renderState(s){
@@ -406,11 +420,20 @@ $('continue-recovery').addEventListener('click',async()=>{
       const ok=await recoverActiveGame(false);
       if(!ok)throw new Error('YOUR ACTIVE GAME COULD NOT BE RECOVERED.');
     }
+
+    // Do NOT start the interval before the first recovery request finishes.
+    // Otherwise the first request can still be running when the 250ms check
+    // fires, causing syncState() to return early and falsely report failure.
     $('recovery-modal').classList.add('hidden');
-    startPolling();
-    await sleep(250);
-    await syncState();
-    if(!state.lastState)throw new Error('YOUR GAME COULD NOT BE OPENED. PLEASE TRY AGAIN.');
+    stopPolling();
+    state.lastState=null;
+
+    const opened=await syncState();
+    if(!opened || !state.lastState){
+      throw new Error('YOUR GAME COULD NOT BE OPENED. PLEASE TRY AGAIN.');
+    }
+
+    state.pollTimer=setInterval(syncState,900);
   }catch(e){
     $('recovery-status').textContent=e.message;
     $('recovery-modal').classList.remove('hidden');
@@ -460,22 +483,16 @@ async function restore(){
   state.ownerKey=ownerKey();
   state.finderAccessKey=finderAccessKey();
 
+  // The backend is the source of truth. Check for an active game BEFORE
+  // trusting any locally saved session or processing a new challenge link.
+  // This prevents a stale local session from trapping the player.
+  if(await recoverActiveGame(true))return;
+
   const active=loadActiveSession();
   if(active?.challengeId){
-    state.challengeId=active.challengeId;
-    state.role=active.role;
-    state.initialRole=active.initialRole||'hider';
-    state.challengeToken=active.challengeToken;
-    state.finderAccessKey=active.finderAccessKey||state.finderAccessKey;
-    state.currentFinderKey=active.currentFinderKey||((state.role==='finder')?state.ownerKey:state.finderAccessKey);
-    startPolling();
-    return;
+    // No backend-active game exists, so this local session is stale.
+    clearActiveSession();
   }
-
-  // IMPORTANT: check the player's own active game BEFORE processing a new
-  // challenge link. This makes recovery happen on the Finder's HOME screen too.
-  // A player cannot accidentally get stranded behind another challenge.
-  if(await recoverActiveGame(true))return;
 
   if(await handleChallengeLink())return;
 
