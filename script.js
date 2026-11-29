@@ -85,8 +85,12 @@ function clearActiveSession(){
 function loadActiveSession(){try{return JSON.parse(localStorage.getItem('fmc_active_challenge')||'null')}catch{return null}}
 
 async function recoverActiveGame(showModal=true){
+  const saved=loadActiveSession();
   const owner=state.ownerKey||ownerKey();
-  const access=state.finderAccessKey||finderAccessKey();
+  // Prefer the exact Finder access key saved with the active challenge.
+  // This is critical when the standalone key in localStorage was changed or
+  // regenerated after the challenge was originally claimed.
+  const access=state.finderAccessKey||saved?.finderAccessKey||finderAccessKey();
   try{
     const result=await api(GAME_URL,{action:'recover_active_game',owner_key:owner,finder_access_key:access});
     state.ownerKey=owner;
@@ -481,19 +485,28 @@ async function handleChallengeLink(){
 }
 async function restore(){
   state.ownerKey=ownerKey();
-  state.finderAccessKey=finderAccessKey();
 
-  // The backend is the source of truth. Check for an active game BEFORE
-  // trusting any locally saved session or processing a new challenge link.
-  // This prevents a stale local session from trapping the player.
-  if(await recoverActiveGame(true))return;
-
+  // Load the saved challenge session first so recovery can use the exact
+  // Finder access key that was issued when this browser claimed the game.
+  // Do not generate a replacement key before checking the saved session.
   const active=loadActiveSession();
   if(active?.challengeId){
-    // No backend-active game exists, so this local session is stale.
+    state.challengeId=active.challengeId;
+    state.role=active.role;
+    state.initialRole=active.initialRole||'hider';
+    state.challengeToken=active.challengeToken||null;
+    state.finderAccessKey=active.finderAccessKey||null;
+    state.currentFinderKey=active.currentFinderKey||active.finderAccessKey||null;
+  }
+
+  if(await recoverActiveGame(true))return;
+
+  // If recovery found no backend-active game, discard any stale local session.
+  if(active?.challengeId){
     clearActiveSession();
   }
 
+  // Only generate a new Finder access key when actually claiming a new link.
   if(await handleChallengeLink())return;
 
   show('home');
