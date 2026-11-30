@@ -115,13 +115,16 @@ async function recoverActiveGame(showModal=true){
     }
     return true;
   }catch(e){
-    if(e.message==='NO ACTIVE GAME FOUND.')return false;
+    // Keep the real backend error visible. This is important for recovery
+    // diagnostics and prevents a failed recovery from being mistaken for a
+    // missing game.
+    const message=String(e?.message||'RECOVERY REQUEST FAILED.');
+    if(message==='NO ACTIVE GAME FOUND.')return false;
     if(showModal && $('recovery-status')){
       $('recovery-title').textContent='WE FOUND YOUR GAME.';
       $('recovery-copy').textContent='';
-      $('recovery-status').textContent=e.message;
+      $('recovery-status').textContent=message;
       $('recovery-modal').classList.remove('hidden');
-      return false;
     }
     return false;
   }
