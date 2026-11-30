@@ -247,13 +247,26 @@
       </div>
     </div>
 
-    <script src="./script.js"></script>
     <script>
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () =>
-          navigator.serviceWorker.register("./sw.js").catch(() => {})
-        );
-      }
+      // Recovery builds must never run stale JavaScript from an older
+      // service-worker/cache version. Clean old workers/caches first, then
+      // load the current script with a versioned URL.
+      (async()=>{
+        try{
+          if("serviceWorker" in navigator){
+            const regs=await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r=>r.unregister()));
+          }
+          if("caches" in window){
+            const names=await caches.keys();
+            await Promise.all(names.map(n=>caches.delete(n)));
+          }
+        }catch(e){}
+        const s=document.createElement("script");
+        s.src="./script.js?v=20261130-recovery6";
+        s.defer=true;
+        document.body.appendChild(s);
+      })();
     </script>
   </body>
 </html>
