@@ -554,9 +554,16 @@ async function handleChallengeLink(){
 async function restore(){
   state.ownerKey=ownerKey();
 
-  // Load the saved challenge session first so recovery can use the exact
-  // Finder access key that was issued when this browser claimed the game.
-  // Do not generate a replacement key before checking the saved session.
+  // A challenge URL represents a newly invited Finder. Handle it before
+  // attempting generic owner recovery, which could otherwise route a browser
+  // with an unrelated active game to the recovery prompt ahead of instructions.
+  const challengeTokenFromUrl=new URLSearchParams(location.search).get('challenge');
+  if(challengeTokenFromUrl){
+    if(await handleChallengeLink())return;
+  }
+
+  // Load the saved session before generic recovery so the exact issued Finder
+  // access key is retained. Recovering an active game is not onboarding.
   const active=loadActiveSession();
   if(active?.challengeId){
     state.challengeId=active.challengeId;
@@ -568,8 +575,8 @@ async function restore(){
   }
 
   if(await recoverActiveGame(true)){
-    // If a first-time Finder reloads before pressing START GAME, resume the
-    // one-time guide instead of bypassing it. Existing Hiders skip it.
+    // On a fresh device that is already a Finder, require the Finder guide
+    // before the game state is allowed to start polling/rendering doors.
     if(state.role==='finder'&&!onboardingDone('hider')&&!onboardingDone('finder')){
       $('recovery-modal').classList.add('hidden');
       startFinderOnboarding();
@@ -577,14 +584,10 @@ async function restore(){
     return;
   }
 
-  // If recovery found no backend-active game, discard any stale local session.
-  if(active?.challengeId){
-    clearActiveSession();
-  }
+  if(active?.challengeId) clearActiveSession();
 
-  // Only generate a new Finder access key when actually claiming a new link.
-  if(await handleChallengeLink())return;
-
+  // No challenge link and no active session: new/returning Hider landing.
+  // Hider registration remains hidden until their onboarding has completed.
   if(!onboardingDone('hider')) startHiderOnboarding();
   else show('home');
 }
