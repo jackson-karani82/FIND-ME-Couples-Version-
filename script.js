@@ -338,7 +338,6 @@ function showFinderLive(s){
 function showFinderResolving(s){
   $('finder-cycle').textContent=s.current_cycle;$('finder-round').textContent=s.current_round;$('finder-target').textContent=s.current_hider_name;
   showDoorResult(s);show('finder');$('finder-timer').textContent='0';
-  if(s.round_result==='FOUND')$('finder-panel')?.classList.add('not-found');
   setTimeout(animateDoorsAway,1050);
 }
 function showHiderLive(s){
@@ -457,12 +456,14 @@ $('start-revenge').addEventListener('click',async()=>{
   if(state.selectedOwe===null)return;
   $('start-revenge').disabled=true;
   try{
+    // The current Finder authorizes the cycle transition. Only after the
+    // backend changes cycle/roles do we switch this device's local role.
+    await api(GAME_URL,{action:'start_next_cycle',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey,owe_card:state.selectedOwe});
     const nextCycle=(state.lastState?.current_cycle||state.cycle)+1;
     state.role=roleForCycle(nextCycle);
     state.currentFinderKey=state.role==='finder'?state.ownerKey:state.finderAccessKey;
-    activeChallengeSave();
-    await api(GAME_URL,{action:'start_next_cycle',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey===state.ownerKey?state.finderAccessKey:state.currentFinderKey,owe_card:state.selectedOwe});
     state.renderedStateKey=null;
+    activeChallengeSave();
     await syncState();
   }catch(e){toast(e.message);$('start-revenge').disabled=false;}
 });
