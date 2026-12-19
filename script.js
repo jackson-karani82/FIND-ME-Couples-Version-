@@ -101,7 +101,11 @@ async function recoverActiveGame(showModal=true){
     state.challengeId=result.challenge_id;
     state.challengeToken=null;
     state.role=result.role;
-    state.initialRole=result.initial_role;
+    // Store this device's own cycle-one role. The backend's initial_role is
+    // challenge-global (the creator is the original Hider), not viewer-local.
+    state.initialRole=Number(result.current_cycle)%2===1
+      ? result.role
+      : (result.role==='hider'?'finder':'hider');
     state.currentFinderKey=result.role==='finder'
       ? (result.finder_key_type==='owner'?state.ownerKey:state.finderAccessKey)
       : state.finderAccessKey;
