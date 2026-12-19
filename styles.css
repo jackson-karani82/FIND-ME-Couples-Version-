@@ -882,3 +882,5 @@ body {
 .door.wrong .wrong-mark{display:block;}
 .door.correct .mascot-mini{display:block;}
 .door .mascot-mini{display:none;}
+
+.outcome-subcopy{font-weight:800;text-align:center;color:#1e4f9e;margin:8px auto 14px;max-width:92%;}
