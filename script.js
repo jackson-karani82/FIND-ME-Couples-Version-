@@ -402,6 +402,7 @@ function showCycleOutcome(s){
   $('outcome-title').textContent=viewerRole==='finder'
     ?(finderWon?`${outcomeHider} OWES YOU...`:`YOU OWE ${outcomeHider}`)
     :(finderWon?`YOU OWE ${outcomeFinder}...`:`${outcomeFinder} DID NOT FIND YOU. THEY OWE YOU...`);
+  $('outcome-subcopy').textContent=viewerRole==='hider'&&!finderWon?'NOW WAIT FOR YOUR PARTNER TO CHALLENGE YOU BACK.':'';
   const yourTurn=$('your-turn-button'),newChallenge=$('new-challenge-button');
   yourTurn.classList.toggle('hidden',viewerRole!=='finder'||outcomeCycle>=TOTAL_CYCLES);
   newChallenge.classList.remove('hidden');
