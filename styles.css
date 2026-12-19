@@ -748,4 +748,10 @@ body {
 
 
 .recovery-card .primary-button{width:100%;margin-top:8px}
-.recovery-card #recovery-status{margin-top:10px;font-size:13px}
+
+/* Center the two player-name fields on the home screen only. */
+#challenge-form > .name-input {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
