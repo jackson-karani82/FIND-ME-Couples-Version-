@@ -322,13 +322,17 @@ function showFinderResolving(s){
 function showHiderLive(s){
   $('hider-live-cycle').textContent=s.current_cycle;$('hider-live-round').textContent=s.current_round;$('hider-live-finder').textContent=s.current_finder_name;
   $('hider-live-result').textContent='';
-  const stage=$('hider-live-stage');stage.classList.remove('zoom-away');show('hider-live');
+  const stamp=$('hider-live-stamp');if(stamp){clearTimeout(state._stampTimer);stamp.classList.add('hidden');}
+  const stage=$('hider-live-stage');stage.classList.remove('zoom-away','stamp-away');show('hider-live');
   startHiderBar(Date.parse(s.round_deadline_at));
 }
 function showHiderResolving(s){
   $('hider-live-cycle').textContent=s.current_cycle;$('hider-live-round').textContent=s.current_round;$('hider-live-finder').textContent=s.current_finder_name;
-  stopHiderBar();$('hider-live-result').textContent=s.round_result==='FOUND'?'FOUND':'NOT FOUND';
-  $('hider-live-stage').classList.add('zoom-away');show('hider-live');
+  stopHiderBar();$('hider-live-result').textContent='';
+  const stage=$('hider-live-stage'),stamp=$('hider-live-stamp');
+  stage.classList.remove('zoom-away','stamp-away');
+  if(stamp){stamp.src='./assets/'+(s.round_result==='FOUND'?'found.webp':'lost.webp');stamp.alt=s.round_result==='FOUND'?'FOUND':'NOT FOUND';stamp.classList.remove('hidden');clearTimeout(state._stampTimer);state._stampTimer=setTimeout(()=>stamp.classList.add('hidden'),1350);}
+  show('hider-live');
 }
 function scheduleAdvance(){
   if(state.transitionTimer)return;
@@ -352,7 +356,12 @@ async function selectDoor(i){
   if(!state.roundRunning)return;
   clearCountdown();
   try{await api(GAME_URL,{action:'select_door',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey,door:i});await syncState();}
-  catch(e){toast(e.message);await syncState();}
+  catch(e){
+    // A timeout may have resolved the round just before the tap reached the server.
+    // Refresh the authoritative state instead of showing a misleading error.
+    if(!/round is not active|round time has ended/i.test(e.message))toast(e.message);
+    await syncState();
+  }
 }
 
 function outcomeOweIndex(s){
@@ -371,7 +380,7 @@ function showCycleOutcome(s){
   const finderWon=outcomeResult==='FOUND';
   $('outcome-title').textContent=viewerRole==='finder'
     ?(finderWon?`${outcomeHider} OWES YOU...`:`YOU OWE ${outcomeHider}`)
-    :(finderWon?`YOU OWE ${outcomeFinder}`:`${outcomeFinder} OWES YOU...`);
+    :'GET READY FOR YOUR TURN TO FIND ME';
   const yourTurn=$('your-turn-button'),newChallenge=$('new-challenge-button');
   yourTurn.classList.toggle('hidden',viewerRole!=='finder'||outcomeCycle>=TOTAL_CYCLES);
   newChallenge.classList.remove('hidden');
