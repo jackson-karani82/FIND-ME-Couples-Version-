@@ -165,7 +165,7 @@ function startHiderOnboarding(){
   render();
 }
 function startFinderOnboarding(){
-  showOnboarding('find-me-how-to-play.webp','START GAME',()=>{
+  showOnboarding('find-me-finder-how-to-play.webp','START GAME',()=>{
     markOnboardingDone('finder');
     $('onboarding-next').onclick=null;
     startPolling();
@@ -536,14 +536,14 @@ async function handleChallengeLink(){
   const existing=loadActiveSession();
   if(existing?.challengeToken===token&&existing.challengeId){
     state.challengeId=existing.challengeId;state.role=existing.role;state.challengeToken=existing.challengeToken;
-    state.finderAccessKey=existing.finderAccessKey;state.currentFinderKey=existing.currentFinderKey;state.ownerKey=ownerKey();state.initialRole=existing.initialRole||'hider';beginFinderSession();return true;
+    state.finderAccessKey=existing.finderAccessKey;state.currentFinderKey=existing.currentFinderKey;state.ownerKey=ownerKey();state.initialRole=existing.role==='finder'?'finder':(existing.initialRole||'hider');beginFinderSession();return true;
   }
   try{
     const publicState=await api(GAME_URL,{action:'public_status',challenge_token:token});
     if(!publicState.available)return false;
     state.challengeToken=token;state.ownerKey=ownerKey();state.finderAccessKey=finderAccessKey();
     const claimed=await api(GAME_URL,{action:'claim',challenge_token:token,finder_owner_key:state.ownerKey,finder_access_key:state.finderAccessKey});
-    state.challengeId=claimed.state.id;state.role='finder';state.initialRole='hider';state.currentFinderKey=state.finderAccessKey;activeChallengeSave();beginFinderSession();return true;
+    state.challengeId=claimed.state.id;state.role='finder';state.initialRole='finder';state.currentFinderKey=state.finderAccessKey;activeChallengeSave();beginFinderSession();return true;
   }catch(e){
     if(e.message.includes('CHALLANGE ALREADY CLAIMED')){$('claimed-modal').classList.remove('hidden');return true;}
     if(e.message.includes('TELL YOUR PARTNER')){$('busy-modal').classList.remove('hidden');return true;}
