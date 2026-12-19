@@ -338,7 +338,6 @@ function showFinderLive(s){
 function showFinderResolving(s){
   $('finder-cycle').textContent=s.current_cycle;$('finder-round').textContent=s.current_round;$('finder-target').textContent=s.current_hider_name;
   showDoorResult(s);show('finder');$('finder-timer').textContent='0';
-  setTimeout(animateDoorsAway,1050);
 }
 function showHiderLive(s){
   $('hider-live-cycle').textContent=s.current_cycle;$('hider-live-round').textContent=s.current_round;$('hider-live-finder').textContent=s.current_finder_name;
@@ -361,10 +360,8 @@ function scheduleAdvance(){
     state.transitionTimer=null;
     try{
       const result=await api(GAME_URL,{action:'advance',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey});
-      const s=result.state;state.lastState=s;setServerOffset(s.server_now);await sleep(850);
-      if(s.phase==='waiting_to_start' && s.current_round>1){
-        await api(GAME_URL,{action:'start_round',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey});
-      }
+      state.lastState=result.state;
+      setServerOffset(result.state.server_now);
       await syncState();
     }catch(e){console.warn(e.message)}
   },2300);
@@ -415,7 +412,7 @@ function showFinal(s){
   $('final-badge').innerHTML=`<img src="./assets/${finderWon?'found.webp':'lost.webp'}" alt="${result}">`;
   $('final-title').textContent=viewerRole==='finder'
     ?(finderWon?`${hider} OWES YOU...`:`YOU OWE ${hider}`)
-    :(finderWon?`YOU OWE ${finder}`:`${finder} OWES YOU...`);
+    :(finderWon?`YOU OWE ${finder}...`:`${finder} DID NOT FIND YOU. THEY OWE YOU...`);
   $('final-card-wrap')?.replaceChildren();
   const wrap=$('final-card-wrap');
   if(wrap&&owe!==null)wrap.innerHTML=`<img src="./assets/${OWE_CARDS[owe]}" alt="You Owe Me">`;
