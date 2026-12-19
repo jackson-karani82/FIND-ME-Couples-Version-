@@ -97,7 +97,6 @@
               src="./assets/mascot-door.webp"
               alt="Mascot hiding behind a door"
             />
-            <img id="hider-live-stamp" class="hider-result-stamp hidden" src="./assets/lost.webp" alt="NOT FOUND" />
           </div>
           <div class="vertical-timer">
             <div id="hider-timer-fill" class="vertical-timer-fill"></div>
@@ -116,9 +115,7 @@
           </div>
           <div id="finder-timer" class="finder-timer">8</div>
           <div id="door-grid" class="door-grid"></div>
-          <button id="continue-game" class="primary-button continue-button">
-            CONTINUE GAME
-          </button>
+          <img id="finder-result-stamp" class="finder-result-stamp hidden" src="./assets/found.webp" alt="FOUND">
         </div>
       </section>
 
@@ -138,6 +135,7 @@
               src="./assets/mascot-door.webp"
               alt="Mascot hiding behind a door"
             />
+            <img id="hider-live-stamp" class="hider-result-stamp hidden" src="./assets/lost.webp" alt="NOT FOUND" />
           </div>
           <div class="vertical-timer live">
             <div id="hider-live-timer-fill" class="vertical-timer-fill"></div>
@@ -271,7 +269,7 @@
           }
         }catch(e){}
         const s=document.createElement("script");
-        s.src="./script.js?v=20261219-couples-onboarding5";
+        s.src="./script.js?v=20261219-gameflow1";
         s.defer=true;
         document.body.appendChild(s);
       })();
