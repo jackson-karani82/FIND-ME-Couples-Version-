@@ -289,8 +289,16 @@ async function renderState(s){
     state.currentFinderKey=localRole==='finder'?state.ownerKey:state.finderAccessKey;
     activeChallengeSave();
   }
-  if(s.phase==='completed'){clearCountdown();stopHiderBar();stopMusic();showFinal(s);return;}
-  if(s.phase==='forfeited'){clearCountdown();stopHiderBar();stopMusic();show('home');return;}
+  if(s.phase==='completed'){
+    clearCountdown();stopHiderBar();stopMusic();
+    if(state.renderedStateKey!==renderKey){state.renderedStateKey=renderKey;showFinal(s);}
+    return;
+  }
+  if(s.phase==='forfeited'){
+    clearCountdown();stopHiderBar();stopMusic();
+    if(state.renderedStateKey!==renderKey){state.renderedStateKey=renderKey;show('home');}
+    return;
+  }
   const renderKey=[s.current_cycle,s.current_round,s.phase,s.round_result,s.selected_door].join(':');
   if(s.phase==='cycle_outcome'){
     clearCountdown();stopHiderBar();
