@@ -589,4 +589,16 @@ async function restore(){
   else show('home');
 }
 window.addEventListener('beforeunload',()=>stopPolling());
-setTimeout(()=>{$('opener').classList.add('hide');setTimeout(()=>{$('opener').remove();restore();},380);},2800);
+setTimeout(async()=>{
+  // Keep the opener covering the app until restore() has selected the
+  // correct first screen. This prevents registration flashing before the
+  // first-time Hider/Finder instructions while the backend is checked.
+  try{
+    await restore();
+  }catch(e){
+    console.error("FIND ME startup failed:",e);
+    show("home");
+  }
+  $('opener').classList.add('hide');
+  setTimeout(()=>$('opener')?.remove(),380);
+},2800);
