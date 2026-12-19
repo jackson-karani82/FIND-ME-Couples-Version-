@@ -309,8 +309,8 @@ async function renderState(s){
     clearCountdown();stopHiderBar();
     if(localRole==='hider'){
       if(state.renderedStateKey!==renderKey){state.renderedStateKey=renderKey;showWaiting(s);}
-    }else if(state.renderedStateKey!==renderKey){
-      state.renderedStateKey=renderKey;
+    }else{
+      // Retry safely if a transient request failure prevented the first start.
       await startRoundAutomatically();
     }
     return;
