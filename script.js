@@ -79,7 +79,7 @@ function activeChallengeSave(){
 }
 function clearActiveSession(){
   localStorage.removeItem('fmc_active_challenge');
-  state.challengeId=null;state.role=null;state.challengeToken=null;
+  state.challengeId=null;state.role=null;state.challengeToken=null;state.renderedStateKey=null;
   state.finderAccessKey=null;state.currentFinderKey=null;state.lastState=null;
   stopPolling();stopMusic();
 }
@@ -100,6 +100,7 @@ async function recoverActiveGame(showModal=true){
     if(result.finder_access_key) state.finderAccessKey=result.finder_access_key;
     else state.finderAccessKey=access;
     state.challengeId=result.challenge_id;
+    state.renderedStateKey=null;
     state.challengeToken=null;
     state.role=result.role;
     // Store this device's own cycle-one role. The backend's initial_role is
@@ -257,8 +258,9 @@ async function syncState(){
   state.polling=true;
   try{
     const key=state.role==='hider'?state.ownerKey:state.currentFinderKey;
-    if(!key)return false;
-    const result=await api(GAME_URL,{action:'state',challenge_id:state.challengeId,viewer:state.role,key});
+    const alternate=state.role==='hider'?state.finderAccessKey:state.ownerKey;
+    if(!key&&!alternate)return false;
+    const result=await api(GAME_URL,{action:'state',challenge_id:state.challengeId,viewer:state.role,key,alternate_key:alternate});
     const s=result.state;
     state.lastState=s;
     state.cycle=s.current_cycle;
@@ -333,6 +335,7 @@ function showFinderLive(s){
   $('finder-cycle').textContent=s.current_cycle;$('finder-round').textContent=s.current_round;$('finder-target').textContent=s.current_hider_name;
   buildDoors(s.door_count);$('finder-timer').textContent='8';show('finder');
   state.activeRoundKey=`${s.current_cycle}:${s.current_round}`;
+  state.selectionPending=false;
   startCountdown(Date.parse(s.round_deadline_at));
 }
 function showFinderResolving(s){
