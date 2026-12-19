@@ -871,3 +871,6 @@ body {
     margin: 0 auto;
   }
 }
+
+/* Round result stamp shown to the Hider after every Finder selection. */
+#hider-live-stage .hider-result-stamp{position:absolute;left:50%;top:50%;width:min(68vw,280px);max-height:42%;object-fit:contain;transform:translate(-50%,-50%);z-index:6;pointer-events:none;filter:drop-shadow(0 5px 7px rgba(0,0,0,.18));}
