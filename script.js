@@ -134,6 +134,57 @@ function roleForCycle(cycle){
   return cycle%2===1?initial:(initial==='hider'?'finder':'hider');
 }
 
+// Onboarding is device-local and deliberately separate from Supabase game state.
+// A player who has already completed the Hider introduction never gets the
+// Finder/revenge introduction later when the roles alternate.
+const ONBOARDING_KEYS={hider:'fmc_hider_intro_done',finder:'fmc_finder_intro_done',revenge:'fmc_revenge_intro_done'};
+const onboardingDone=kind=>localStorage.getItem(ONBOARDING_KEYS[kind])==='1';
+const markOnboardingDone=kind=>localStorage.setItem(ONBOARDING_KEYS[kind],'1');
+const HIDER_SLIDES=[
+  {image:'find-me-have-you-heard.webp',label:'CLICK NEXT'},
+  {image:'find-me-rules.webp',label:'CLICK NEXT'},
+  {image:'find-me-how-to-play.webp',label:'YES! BEGIN GAME'}
+];
+function showOnboarding(image,label,action){
+  $('onboarding-image').src='./assets/'+image;
+  $('onboarding-image').alt='FIND ME game instructions';
+  $('onboarding-next').textContent=label;
+  $('onboarding-next').onclick=action;
+  show('onboarding-screen');
+  window.scrollTo(0,0);
+}
+function startHiderOnboarding(){
+  let slide=0;
+  const render=()=>showOnboarding(HIDER_SLIDES[slide].image,HIDER_SLIDES[slide].label,()=>{
+    if(slide<HIDER_SLIDES.length-1){slide++;render();return;}
+    markOnboardingDone('hider');
+    $('onboarding-next').onclick=null;
+    show('home');
+    window.scrollTo(0,0);
+  });
+  render();
+}
+function startFinderOnboarding(){
+  showOnboarding('find-me-how-to-play.webp','START GAME',()=>{
+    markOnboardingDone('finder');
+    $('onboarding-next').onclick=null;
+    startPolling();
+  });
+}
+function startFinderRevengeOnboarding(){
+  showOnboarding('find-me-finder-how-to-play.webp','CLICK HERE',()=>{
+    markOnboardingDone('revenge');
+    $('onboarding-next').onclick=null;
+    openRevengeSelection();
+  });
+}
+function beginFinderSession(){
+  // A player who previously completed the Hider instructions is already
+  // familiar with the game and must not be shown the Finder slides again.
+  if(!onboardingDone('hider')&&!onboardingDone('finder')) startFinderOnboarding();
+  else startPolling();
+}
+
 function renderOweGrid(targetId,selected,onSelect){
   const grid=$(targetId);grid.innerHTML='';
   OWE_CARDS.forEach((file,index)=>{
@@ -352,7 +403,18 @@ $('continue-game').addEventListener('click',async()=>{
 function renderRevenge(){
   renderOweGrid('revenge-owe-grid',state.selectedOwe,index=>{state.selectedOwe=index;renderRevenge();$('start-revenge').disabled=false;});
 }
-$('your-turn-button').addEventListener('click',()=>{state.selectedOwe=null;renderRevenge();$('start-revenge').disabled=true;show('owe-select');});
+function openRevengeSelection(){
+  state.selectedOwe=null;
+  renderRevenge();
+  $('start-revenge').disabled=true;
+  show('owe-select');
+}
+$('your-turn-button').addEventListener('click',()=>{
+  // The original Hider has already seen the full onboarding sequence.
+  // A player who first joined as Finder gets this one-time revenge setup guide.
+  if(!onboardingDone('hider')&&!onboardingDone('revenge')) startFinderRevengeOnboarding();
+  else openRevengeSelection();
+});
 $('start-revenge').addEventListener('click',async()=>{
   if(state.selectedOwe===null)return;
   $('start-revenge').disabled=true;
@@ -474,14 +536,14 @@ async function handleChallengeLink(){
   const existing=loadActiveSession();
   if(existing?.challengeToken===token&&existing.challengeId){
     state.challengeId=existing.challengeId;state.role=existing.role;state.challengeToken=existing.challengeToken;
-    state.finderAccessKey=existing.finderAccessKey;state.currentFinderKey=existing.currentFinderKey;state.ownerKey=ownerKey();state.initialRole=existing.initialRole||'hider';startPolling();return true;
+    state.finderAccessKey=existing.finderAccessKey;state.currentFinderKey=existing.currentFinderKey;state.ownerKey=ownerKey();state.initialRole=existing.initialRole||'hider';beginFinderSession();return true;
   }
   try{
     const publicState=await api(GAME_URL,{action:'public_status',challenge_token:token});
     if(!publicState.available)return false;
     state.challengeToken=token;state.ownerKey=ownerKey();state.finderAccessKey=finderAccessKey();
     const claimed=await api(GAME_URL,{action:'claim',challenge_token:token,finder_owner_key:state.ownerKey,finder_access_key:state.finderAccessKey});
-    state.challengeId=claimed.state.id;state.role='finder';state.initialRole='hider';state.currentFinderKey=state.finderAccessKey;activeChallengeSave();startPolling();return true;
+    state.challengeId=claimed.state.id;state.role='finder';state.initialRole='hider';state.currentFinderKey=state.finderAccessKey;activeChallengeSave();beginFinderSession();return true;
   }catch(e){
     if(e.message.includes('CHALLANGE ALREADY CLAIMED')){$('claimed-modal').classList.remove('hidden');return true;}
     if(e.message.includes('TELL YOUR PARTNER')){$('busy-modal').classList.remove('hidden');return true;}
@@ -505,7 +567,15 @@ async function restore(){
     state.currentFinderKey=active.currentFinderKey||active.finderAccessKey||null;
   }
 
-  if(await recoverActiveGame(true))return;
+  if(await recoverActiveGame(true)){
+    // If a first-time Finder reloads before pressing START GAME, resume the
+    // one-time guide instead of bypassing it. Existing Hiders skip it.
+    if(state.role==='finder'&&!onboardingDone('hider')&&!onboardingDone('finder')){
+      $('recovery-modal').classList.add('hidden');
+      startFinderOnboarding();
+    }
+    return;
+  }
 
   // If recovery found no backend-active game, discard any stale local session.
   if(active?.challengeId){
@@ -515,7 +585,8 @@ async function restore(){
   // Only generate a new Finder access key when actually claiming a new link.
   if(await handleChallengeLink())return;
 
-  show('home');
+  if(!onboardingDone('hider')) startHiderOnboarding();
+  else show('home');
 }
 window.addEventListener('beforeunload',()=>stopPolling());
-setTimeout(()=>{$('opener').classList.add('hide');setTimeout(()=>{$('opener').remove();restore();},380);},2000);
+setTimeout(()=>{$('opener').classList.add('hide');setTimeout(()=>{$('opener').remove();restore();},380);},2800);
