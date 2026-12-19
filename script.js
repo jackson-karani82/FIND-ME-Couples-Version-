@@ -284,6 +284,7 @@ function stopPolling(){clearInterval(state.pollTimer);state.pollTimer=null;clear
 
 async function renderState(s){
   const localRole=roleForCycle(s.current_cycle);
+  const renderKey=[s.current_cycle,s.current_round,s.phase,s.round_result,s.selected_door].join(':');
   if(localRole!==state.role && s.current_cycle>1 && s.phase!=='cycle_outcome'){
     state.role=localRole;
     state.currentFinderKey=localRole==='finder'?state.ownerKey:state.finderAccessKey;
@@ -299,7 +300,6 @@ async function renderState(s){
     if(state.renderedStateKey!==renderKey){state.renderedStateKey=renderKey;show('home');}
     return;
   }
-  const renderKey=[s.current_cycle,s.current_round,s.phase,s.round_result,s.selected_door].join(':');
   if(s.phase==='cycle_outcome'){
     clearCountdown();stopHiderBar();
     if(state.renderedStateKey!==renderKey){state.renderedStateKey=renderKey;showCycleOutcome(s);}
