@@ -27,7 +27,8 @@ const state = {
   ownerKey:null, finderAccessKey:null, currentFinderKey:null,
   selectedOwe:null, cycle:1, round:1, lastState:null,
   transitionTimer:null, countdownTimer:null, pollTimer:null,
-  polling:false, roundRunning:false, offsetMs:0, musicStarted:false
+  polling:false, roundRunning:false, offsetMs:0, musicStarted:false,
+  renderedStateKey:null, activeRoundKey:null, resolvingKey:null, selectionPending:false
 };
 
 const $ = id => document.getElementById(id);
@@ -169,10 +170,13 @@ function startHiderOnboarding(){
   render();
 }
 function startFinderOnboarding(){
-  showOnboarding('find-me-finder-how-to-play.webp','START GAME',()=>{
+  showOnboarding('find-me-finder-how-to-play.webp','START GAME',async()=>{
     markOnboardingDone('finder');
+    $('onboarding-next').disabled=true;
     $('onboarding-next').onclick=null;
+    await startRoundAutomatically();
     startPolling();
+    $('onboarding-next').disabled=false;
   });
 }
 function startFinderRevengeOnboarding(){
@@ -200,17 +204,27 @@ function renderOweGrid(targetId,selected,onSelect){
 function selectInitialOwe(index){state.selectedOwe=index;renderOweGrid('owe-grid',index,selectInitialOwe);$('ready-button').disabled=false;}
 renderOweGrid('owe-grid',null,selectInitialOwe);
 
-function buildDoors(count,correctDoor=null,selectedDoor=null){
+function buildDoors(count){
   const grid=$('door-grid');grid.innerHTML='';grid.classList.remove('transition-away');
   for(let i=0;i<count;i++){
     const b=document.createElement('button');b.type='button';b.className='door';b.dataset.door=i;
     b.innerHTML=`<img class="door-art" src="./assets/door.webp" alt="Door ${i+1}"><img class="wrong-mark" src="./assets/wrong.webp" alt="Wrong door"><img class="mascot-mini" src="./assets/mascot.webp" alt="">`;
-    if(selectedDoor===i)b.classList.add('selected');
-    if(correctDoor===i)b.classList.add('correct');
-    if(correctDoor!==null && i!==correctDoor)b.querySelector('.wrong-mark').style.display='block';
     b.addEventListener('click',()=>selectDoor(i));
     grid.appendChild(b);
   }
+}
+function showDoorResult(s){
+  const buttons=[...$('door-grid').querySelectorAll('.door')];
+  buttons.forEach((b,i)=>{
+    b.disabled=true;
+    b.classList.remove('selected','correct','wrong');
+    const mark=b.querySelector('.wrong-mark'),mascot=b.querySelector('.mascot-mini');
+    mark.style.display='none';mascot.style.display='none';
+    if(s.round_result==='FOUND' && i===s.selected_door){b.classList.add('correct');mascot.style.display='block';}
+    else if(s.round_result!=='FOUND' && i===s.selected_door){b.classList.add('wrong');mark.style.display='block';}
+  });
+  const stamp=$('finder-result-stamp');
+  if(stamp){stamp.src='./assets/found.webp';stamp.classList.toggle('hidden',s.round_result!=='FOUND');}
 }
 function animateDoorsAway(){
   const grid=$('door-grid');
@@ -275,20 +289,36 @@ async function renderState(s){
   }
   if(s.phase==='completed'){clearCountdown();stopHiderBar();stopMusic();showFinal(s);return;}
   if(s.phase==='forfeited'){clearCountdown();stopHiderBar();stopMusic();show('home');return;}
-  if(s.phase==='cycle_outcome'){clearCountdown();stopHiderBar();stopMusic();showCycleOutcome(s);return;}
+  const renderKey=[s.current_cycle,s.current_round,s.phase,s.round_result,s.selected_door].join(':');
+  if(s.phase==='cycle_outcome'){
+    clearCountdown();stopHiderBar();
+    if(state.renderedStateKey!==renderKey){state.renderedStateKey=renderKey;showCycleOutcome(s);}
+    return;
+  }
   if(s.phase==='waiting_to_start'){
     clearCountdown();stopHiderBar();
-    if(localRole==='hider')showWaiting(s);else showFinderReady(s);
+    if(localRole==='hider'){
+      if(state.renderedStateKey!==renderKey){state.renderedStateKey=renderKey;showWaiting(s);}
+    }else if(state.renderedStateKey!==renderKey){
+      state.renderedStateKey=renderKey;
+      await startRoundAutomatically();
+    }
     return;
   }
   if(s.phase==='round_active'){
     if(state.role!==localRole){state.role=localRole;state.currentFinderKey=localRole==='finder'?state.ownerKey:state.finderAccessKey;activeChallengeSave();}
-    if(localRole==='hider')showHiderLive(s);else showFinderLive(s);
+    if(state.renderedStateKey!==renderKey){
+      state.renderedStateKey=renderKey;
+      if(localRole==='hider')showHiderLive(s);else showFinderLive(s);
+    }
     return;
   }
   if(s.phase==='resolving'){
     clearCountdown();
-    if(localRole==='hider')showHiderResolving(s);else showFinderResolving(s);
+    if(state.renderedStateKey!==renderKey){
+      state.renderedStateKey=renderKey;
+      if(localRole==='hider')showHiderResolving(s);else showFinderResolving(s);
+    }
     if(localRole==='finder')scheduleAdvance(s);
   }
 }
@@ -299,25 +329,17 @@ function showWaiting(s){
   $('hider-timer-fill').style.height='0%';
   const stage=$('waiting-hider').querySelector('.hider-stage');stage.classList.remove('zoom-away');
 }
-function showFinderReady(s){
-  $('finder-cycle').textContent=s.current_cycle;$('finder-round').textContent=s.current_round;$('finder-target').textContent=s.current_hider_name;
-  buildDoors(s.door_count,null,null);$('finder-timer').textContent='8';
-  const button=$('continue-game');button.classList.remove('hidden');button.textContent=s.current_cycle>1?'START':'CONTINUE GAME';
-  button.classList.toggle('start-top',s.current_cycle>1);show('finder');
-}
 function showFinderLive(s){
   $('finder-cycle').textContent=s.current_cycle;$('finder-round').textContent=s.current_round;$('finder-target').textContent=s.current_hider_name;
-  $('continue-game').classList.add('hidden');$('continue-game').classList.remove('start-top');
-  buildDoors(s.door_count,null,null);show('finder');startCountdown(Date.parse(s.round_deadline_at));
+  buildDoors(s.door_count);$('finder-timer').textContent='8';show('finder');
+  state.activeRoundKey=`${s.current_cycle}:${s.current_round}`;
+  startCountdown(Date.parse(s.round_deadline_at));
 }
 function showFinderResolving(s){
   $('finder-cycle').textContent=s.current_cycle;$('finder-round').textContent=s.current_round;$('finder-target').textContent=s.current_hider_name;
-  $('continue-game').classList.add('hidden');buildDoors(s.door_count,s.correct_door,s.selected_door);
-  const buttons=[...document.querySelectorAll('.door')];buttons.forEach((b,i)=>b.disabled=true);
-  if(s.round_result==='NOT FOUND'){$('finder-panel')?.classList.add('not-found');}
-  show('finder');
-  setTimeout(animateDoorsAway,850);
-  $('finder-timer').textContent='0';
+  showDoorResult(s);show('finder');$('finder-timer').textContent='0';
+  if(s.round_result==='FOUND')$('finder-panel')?.classList.add('not-found');
+  setTimeout(animateDoorsAway,1050);
 }
 function showHiderLive(s){
   $('hider-live-cycle').textContent=s.current_cycle;$('hider-live-round').textContent=s.current_round;$('hider-live-finder').textContent=s.current_finder_name;
@@ -331,7 +353,7 @@ function showHiderResolving(s){
   stopHiderBar();$('hider-live-result').textContent='';
   const stage=$('hider-live-stage'),stamp=$('hider-live-stamp');
   stage.classList.remove('zoom-away','stamp-away');
-  if(stamp){stamp.src='./assets/'+(s.round_result==='FOUND'?'found.webp':'lost.webp');stamp.alt=s.round_result==='FOUND'?'FOUND':'NOT FOUND';stamp.classList.remove('hidden');clearTimeout(state._stampTimer);state._stampTimer=setTimeout(()=>stamp.classList.add('hidden'),1350);}
+  if(stamp){stamp.src='./assets/'+(s.round_result==='FOUND'?'found.webp':'lost.webp');stamp.alt=s.round_result==='FOUND'?'FOUND':'NOT FOUND';stamp.classList.remove('hidden');}
   show('hider-live');
 }
 function scheduleAdvance(){
@@ -346,22 +368,22 @@ function scheduleAdvance(){
       }
       await syncState();
     }catch(e){console.warn(e.message)}
-  },1350);
+  },2300);
 }
 async function timeoutRound(){
   try{await api(GAME_URL,{action:'timeout_round',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey});await syncState();}
   catch(e){if(!/time has ended/i.test(e.message))toast(e.message)}
 }
 async function selectDoor(i){
-  if(!state.roundRunning)return;
+  if(!state.roundRunning||state.selectionPending)return;
+  state.selectionPending=true;
   clearCountdown();
+  const buttons=[...$('door-grid').querySelectorAll('.door')];buttons.forEach(b=>b.disabled=true);
   try{await api(GAME_URL,{action:'select_door',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey,door:i});await syncState();}
   catch(e){
-    // A timeout may have resolved the round just before the tap reached the server.
-    // Refresh the authoritative state instead of showing a misleading error.
     if(!/round is not active|round time has ended/i.test(e.message))toast(e.message);
     await syncState();
-  }
+  }finally{state.selectionPending=false;}
 }
 
 function outcomeOweIndex(s){
@@ -380,7 +402,7 @@ function showCycleOutcome(s){
   const finderWon=outcomeResult==='FOUND';
   $('outcome-title').textContent=viewerRole==='finder'
     ?(finderWon?`${outcomeHider} OWES YOU...`:`YOU OWE ${outcomeHider}`)
-    :'GET READY FOR YOUR TURN TO FIND ME';
+    :(finderWon?`YOU OWE ${outcomeFinder}...`:`${outcomeFinder} DID NOT FIND YOU. THEY OWE YOU...`);
   const yourTurn=$('your-turn-button'),newChallenge=$('new-challenge-button');
   yourTurn.classList.toggle('hidden',viewerRole!=='finder'||outcomeCycle>=TOTAL_CYCLES);
   newChallenge.classList.remove('hidden');
@@ -407,11 +429,14 @@ function dropConfetti(){
   document.body.appendChild(layer);setTimeout(()=>layer.remove(),2600);
 }
 
-$('continue-game').addEventListener('click',async()=>{
-  $('continue-game').disabled=true;playMusic();
-  try{await api(GAME_URL,{action:'start_round',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey});await syncState();}
-  catch(e){toast(e.message);$('continue-game').disabled=false;}
-});
+async function startRoundAutomatically(){
+  if(state.startingRound)return;
+  state.startingRound=true;playMusic();
+  try{await api(GAME_URL,{action:'start_round',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey});}
+  catch(e){if(!/round cannot start from the current state/i.test(e.message))toast(e.message);}
+  finally{state.startingRound=false;}
+  await syncState();
+}
 
 function renderRevenge(){
   renderOweGrid('revenge-owe-grid',state.selectedOwe,index=>{state.selectedOwe=index;renderRevenge();$('start-revenge').disabled=false;});
@@ -432,9 +457,12 @@ $('start-revenge').addEventListener('click',async()=>{
   if(state.selectedOwe===null)return;
   $('start-revenge').disabled=true;
   try{
-    await api(GAME_URL,{action:'start_next_cycle',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey,owe_card:state.selectedOwe});
     const nextCycle=(state.lastState?.current_cycle||state.cycle)+1;
-    state.role=roleForCycle(nextCycle);state.currentFinderKey=state.role==='finder'?state.ownerKey:state.finderAccessKey;activeChallengeSave();
+    state.role=roleForCycle(nextCycle);
+    state.currentFinderKey=state.role==='finder'?state.ownerKey:state.finderAccessKey;
+    activeChallengeSave();
+    await api(GAME_URL,{action:'start_next_cycle',challenge_id:state.challengeId,finder_access_key:state.currentFinderKey===state.ownerKey?state.finderAccessKey:state.currentFinderKey,owe_card:state.selectedOwe});
+    state.renderedStateKey=null;
     await syncState();
   }catch(e){toast(e.message);$('start-revenge').disabled=false;}
 });
@@ -537,7 +565,7 @@ document.querySelectorAll('[data-info]').forEach(b=>b.addEventListener('click',(
 $('info-screen').addEventListener('click',e=>{if(e.target.matches('[data-close-info]'))show('home')});
 function openInfo(which){
   const data={
-    howto:['HOW TO PLAY',`<ol><li>Enter your name and your partner’s name.</li><li>Choose the You Owe Me card you want to play for.</li><li>Pay Ksh20 using the M-PESA prompt.</li><li>Send the challenge link to your partner.</li><li>Your partner presses CONTINUE GAME. The first round begins.</li><li>Each cycle has 10 CALM rounds: 12 doors down to 3 doors. You get 8 seconds per round.</li><li>The first four rounds contain no real Hider. You are not told which ones.</li><li>After a cycle ends, the Finder can press YOUR TURN TO HIDE and select a You Owe Me card.</li><li>The six cycles alternate until the paid game is complete.</li></ol>`],
+    howto:['HOW TO PLAY',`<ol><li>Enter your name and your partner’s name.</li><li>Choose the You Owe Me card you want to play for.</li><li>Pay Ksh20 using the M-PESA prompt.</li><li>Send the challenge link to your partner.</li><li>Your partner presses START GAME. The first round starts automatically.</li><li>Each cycle has 10 CALM rounds: 12 doors down to 3 doors. You get 8 seconds per round.</li><li>The first four rounds contain no real Hider. You are not told which ones.</li><li>After a cycle ends, the Finder can press YOUR TURN TO HIDE and select a You Owe Me card.</li><li>The six cycles alternate until the paid game is complete.</li></ol>`],
     info:['INFO',`<p>FIND ME — Love Stays Connected is a two-player lovers’ game. Ksh20 unlocks six cycles. Each cycle contains ten CALM rounds.</p><p>No profiles, ratings, Game Power or historical game results are used in this version.</p>`],
     faq:['FAQ',`<p><b>How many cycles do I get?</b><br>Six.</p><p><b>How many rounds per cycle?</b><br>Ten.</p><p><b>How long is each round?</b><br>Eight seconds.</p><p><b>Can I create two live games?</b><br>No. One active game per player.</p><p><b>Can an unclaimed challenge expire?</b><br>No.</p><p><b>Can the same played link be reused?</b><br>No.</p>`]
   }[which];
