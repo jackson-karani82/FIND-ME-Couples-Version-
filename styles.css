@@ -874,3 +874,11 @@ body {
 
 /* Round result stamp shown to the Hider after every Finder selection. */
 #hider-live-stage .hider-result-stamp{position:absolute;left:50%;top:50%;width:min(68vw,280px);max-height:42%;object-fit:contain;transform:translate(-50%,-50%);z-index:6;pointer-events:none;filter:drop-shadow(0 5px 7px rgba(0,0,0,.18));}
+
+/* Finder round result feedback; doors remain in place until the next round. */
+.finder-result-stamp{position:absolute;z-index:12;left:50%;top:60%;transform:translate(-50%,-50%);width:min(76vw,360px);max-height:150px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.2));}
+.finder-result-stamp.hidden{display:none!important;}
+.door .wrong-mark{display:none;}
+.door.wrong .wrong-mark{display:block;}
+.door.correct .mascot-mini{display:block;}
+.door .mascot-mini{display:none;}
