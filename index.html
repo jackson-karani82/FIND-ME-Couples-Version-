@@ -29,15 +29,22 @@
   </head>
   <body>
     <div id="opener" class="opener">
-      <img
-        src="./assets/opener-image.webp"
-        alt="FIND ME — Love Stays Connected"
-      />
+      <img src="./assets/opener-image.webp" alt="FIND ME — Love Stays Connected" />
+      <div class="loading-track" role="progressbar" aria-label="Loading FIND ME">
+        <span class="loading-fill"></span>
+        <img class="loading-mascot" src="./assets/mascot.webp" alt="" />
+      </div>
+      <p class="loading-label">GETTING THE FUN READY...</p>
     </div>
 
     <audio id="bg-music" src="./assets/music.mp3" preload="auto" loop></audio>
     <main id="app" class="app">
       <div id="toast" class="toast" aria-live="polite"></div>
+
+      <section id="onboarding-screen" class="screen onboarding-screen" aria-label="Game instructions">
+        <img id="onboarding-image" src="./assets/find-me-have-you-heard.webp" alt="FIND ME instructions" />
+        <button id="onboarding-next" class="primary-button onboarding-button" type="button">CLICK NEXT</button>
+      </section>
 
       <section id="home" class="screen active">
         <div class="hero-spacer"></div>
@@ -263,7 +270,7 @@
           }
         }catch(e){}
         const s=document.createElement("script");
-        s.src="./script.js?v=20261130-recovery6";
+        s.src="./script.js?v=20261219-couples-onboarding1";
         s.defer=true;
         document.body.appendChild(s);
       })();
