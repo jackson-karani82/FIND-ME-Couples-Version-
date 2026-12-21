@@ -45,6 +45,12 @@ private val Purple=Color(0xFF6817A8)
 private val Navy=Color(0xFF101B45)
 private val WheelColors=listOf(Yellow,Color.White,Purple,Color(0xFF1976D2))
 
+private fun spinCaption(ui:GameUiState):String = when {
+    ui.session.role==LocalRole.HIDER && ui.session.roundResult=="FOUND" -> "YOUR PARTNER FOUND YOU — CREATE THE SURPRISE."
+    ui.session.role==LocalRole.FINDER && ui.session.roundResult=="NOT FOUND" -> "YOU DIDN'T FIND YOUR PARTNER — CREATE THE SURPRISE."
+    else -> "NOW CREATE YOUR SURPRISE MESSAGE."
+}
+
 @Composable
 fun FindMeApp(
     viewModel: GameViewModel = viewModel(),
@@ -93,8 +99,8 @@ fun FindMeApp(
                 GameStage.HIDER_LIVE -> HiderLiveScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.FINDER_ROUNDS -> FinderRoundScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.ROUND_REVEAL -> RoundRevealScreen(ui,onNewGame={showNewGameDialog=true})
-                GameStage.WHEEL_ONE -> WheelScreen("I LOVE YOU LIKE…","SPIN WHEEL 1",GameRules.wheelOne) { viewModel.recordSpin(1,it) }
-                GameStage.WHEEL_TWO -> WheelScreen("AND I LOVE YOU LIKE…","NOW SPIN WHEEL 2",GameRules.wheelTwo) { viewModel.recordSpin(2,it) }
+                GameStage.WHEEL_ONE -> WheelScreen("I LOVE YOU LIKE…",spinCaption(ui)+" SPIN WHEEL 1",GameRules.wheelOne) { viewModel.recordSpin(1,it) }
+                GameStage.WHEEL_TWO -> WheelScreen("AND I LOVE YOU LIKE…",spinCaption(ui)+" NOW SPIN WHEEL 2",GameRules.wheelTwo) { viewModel.recordSpin(2,it) }
                 GameStage.SPIN_RESULTS -> SpinResultsScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.WAITING_FOR_PARTNER -> WaitingScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.GAME_COMPLETE -> MessageScreen("GAME COMPLETE","You have completed all six cycles.", "START A NEW GAME") { viewModel.backToRegistration() }
@@ -339,8 +345,18 @@ private fun WheelScreen(title:String,subtitle:String,foods:List<Food>,onStop:(In
             Canvas(Modifier.fillMaxSize()) {
                 val sweep=360f/foods.size
                 for(i in foods.indices) drawArc(WheelColors[i%WheelColors.size],rotation.value+i*sweep-90f,sweep,true)
-                drawCircle(Color.White,style=androidx.compose.ui.graphics.drawscope.Stroke(7.dp.toPx()))
+                drawCircle(Color(0xFFD89B13),style=androidx.compose.ui.graphics.drawscope.Stroke(13.dp.toPx()))
+                for(bulb in 0 until 32) {
+                    val angle=Math.toRadians((bulb*360.0/32.0)-90.0)
+                    val center=androidx.compose.ui.geometry.Offset(
+                        size.width/2+kotlin.math.cos(angle)*(size.minDimension*.485f),
+                        size.height/2+kotlin.math.sin(angle)*(size.minDimension*.485f)
+                    )
+                    drawCircle(Color(0xFFFFF0B8),radius=3.1.dp.toPx(),center=center)
+                    drawCircle(Color(0xFFFFD45A),radius=1.5.dp.toPx(),center=center)
+                }
                 drawCircle(Color(0xFF174EA6),radius=size.minDimension*.12f)
+                drawCircle(Color(0xFFD89B13),radius=size.minDimension*.12f,style=androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
                 drawCircle(Yellow,radius=size.minDimension*.078f)
             }
             foods.forEachIndexed { i, food ->
