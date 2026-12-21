@@ -3,10 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 android {
-    namespace = "ke.co.findme.couples"
+    namespace = "com.findmefunchallenge.couple"
     compileSdk = 36
     defaultConfig {
-        applicationId = "ke.co.findme.couples"
+        applicationId = "com.findmefunchallenge.couple"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
