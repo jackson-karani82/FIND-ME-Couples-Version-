@@ -28,6 +28,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private var timeoutKey: String? = null
     private var startRequestedKey: String? = null
     private var waitingByChoice = false
+    private var resultRevealCycle: Int? = null
+    private var resultRevealAt: Long = 0L
 
     init {
         val saved = secrets.get("active_session")
@@ -42,6 +44,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 role=if (s.optString("role")=="FINDER") LocalRole.FINDER else LocalRole.HIDER,
                 cycle=s.optInt("cycle",1), round=s.optInt("round",1),
                 phase=s.optString("phase"),
+                outcomeResult=s.optString("outcomeResult").takeIf { it.isNotBlank() },
                 paymentStatus=s.optString("paymentStatus","pending"),
                 shareUrl=s.optString("shareUrl").takeIf { it.isNotBlank() },
                 shareCode=s.optString("shareCode").takeIf { it.isNotBlank() },
@@ -223,7 +226,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 ))
                 val next=if(wheel==1) s.copy(wheelOneIndex=index) else s.copy(wheelTwoIndex=index)
                 saveSession(next)
-                _ui.value=_ui.value.copy(session=next,stage=if(wheel==1) GameStage.WHEEL_TWO else GameStage.SPIN_RESULTS,busy=false)
+                _ui.value=_ui.value.copy(session=next,stage=if(wheel==1) GameStage.WHEEL_TWO else GameStage.SPIN_REVEAL_DELAY,busy=false)
                 pollState()
             } catch(e:Exception) { busy(false); message(e.message ?: "The wheel result could not be saved.") }
         }
@@ -292,6 +295,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             val next=s.copy(
                 role=role,cycle=cycle,round=round,phase=phase,
                 roundResult=state.optString("round_result").takeIf { it.isNotBlank() && it!="null" },
+                outcomeResult=state.optString("outcome_result").takeIf { it.isNotBlank() && it!="null" },
                 selectedDoor=if(state.isNull("selected_door")) null else state.optInt("selected_door"),
                 correctDoor=if(state.isNull("correct_door")) null else state.optInt("correct_door"),
                 doorCount=state.optInt("door_count",12),
@@ -300,7 +304,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 cancelledBy=state.optString("cancelled_by_name").takeIf { it.isNotBlank() && it!="null" }
             )
             saveSession(next)
-            if(phase!="cycle_outcome") waitingByChoice=false
+            if(phase!="cycle_outcome") {
+                waitingByChoice=false
+                resultRevealCycle=null
+                resultRevealAt=0L
+            }
             val localNames=if(next.initialRole==LocalRole.HIDER)
                 Registration(name=state.optString("hider_name"),partnerName=state.optString("finder_name"),phoneNumber=_ui.value.registration.phoneNumber)
             else Registration(name=state.optString("finder_name"),partnerName=state.optString("hider_name"),phoneNumber=_ui.value.registration.phoneNumber)
@@ -314,7 +322,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                         one==null -> if(role==loser) GameStage.WHEEL_ONE else GameStage.WAITING_FOR_PARTNER
                         two==null -> if(role==loser) GameStage.WHEEL_TWO else GameStage.WAITING_FOR_PARTNER
                         waitingByChoice -> GameStage.WAITING_FOR_PARTNER
-                        else -> GameStage.SPIN_RESULTS
+                        else -> {
+                            if(resultRevealCycle!=cycle) {
+                                resultRevealCycle=cycle
+                                resultRevealAt=System.currentTimeMillis()+900L
+                                viewModelScope.launch { delay(900); pollState() }
+                            }
+                            if(System.currentTimeMillis()>=resultRevealAt) GameStage.SPIN_RESULTS else GameStage.SPIN_REVEAL_DELAY
+                        }
                     }
                 }
                 "resolving" -> GameStage.ROUND_REVEAL
@@ -373,6 +388,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             .put("initialRole",s.initialRole.name).put("role",s.role.name)
             .put("cycle",s.cycle).put("round",s.round).put("phase",s.phase)
             .put("shareUrl",s.shareUrl).put("shareCode",s.shareCode).put("paymentStatus",s.paymentStatus)
+            .put("outcomeResult",s.outcomeResult)
             .put("wheelOneIndex",s.wheelOneIndex ?: -1).put("wheelTwoIndex",s.wheelTwoIndex ?: -1)
         secrets.put("active_session",json.toString())
     }
