@@ -187,7 +187,7 @@ private fun RegistrationScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Uni
             OutlinedTextField(r.phoneNumber,{vm.updateRegistration(r.copy(phoneNumber=it))},label={Text("YOUR PHONE NUMBER")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),modifier=Modifier.fillMaxWidth())
             Spacer(Modifier.height(22.dp))
             GameButton(if(ui.busy)"PLEASE WAIT..." else "READY TO HIDE? YES",enabled=!ui.busy,onClick=vm::createChallenge)
-            Text("KSh 20 • 6 FULL BACK-TO-BACK ROUNDS",color=Navy,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=14.dp))
+            Text("KSh 20 • 6 FULL GAME CYCLES",color=Navy,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=14.dp))
         }
     }
 }
