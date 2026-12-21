@@ -1,6 +1,7 @@
 package ke.co.findme.couples.ui
 
 import android.app.Activity
+import android.media.MediaPlayer
 import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -50,6 +51,7 @@ fun FindMeApp(
     incomingChallengeToken: String? = null
 ) {
     val ui by viewModel.ui.collectAsState()
+    GameMusic(ui.stage,ui.session.phase)
     val context= LocalContext.current
     val activity=context as? Activity
     var showNewGameDialog by remember { mutableStateOf(false) }
@@ -119,6 +121,34 @@ fun FindMeApp(
             }
         }
     }
+}
+
+@Composable
+private fun GameMusic(stage:GameStage,phase:String) {
+    val context=LocalContext.current
+    val player= remember {
+        runCatching {
+            MediaPlayer().apply {
+                val descriptor=context.assets.openFd("music.mp3")
+                setDataSource(descriptor.fileDescriptor,descriptor.startOffset,descriptor.length)
+                descriptor.close()
+                isLooping=true
+                setVolume(.48f,.48f)
+                prepare()
+            }
+        }.getOrNull()
+    }
+    LaunchedEffect(stage,phase,player) {
+        val shouldPlay=(stage==GameStage.FINDER_ROUNDS && phase=="round_active") ||
+            (stage==GameStage.HIDER_LIVE && phase=="round_active") ||
+            (stage==GameStage.ROUND_REVEAL && phase=="resolving")
+        if(shouldPlay) {
+            if(player!=null && !player.isPlaying) runCatching { player.start() }
+        } else {
+            if(player!=null && player.isPlaying) runCatching { player.pause(); player.seekTo(0) }
+        }
+    }
+    DisposableEffect(player) { onDispose { runCatching { player?.release() } } }
 }
 
 @Composable
