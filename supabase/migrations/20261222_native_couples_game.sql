@@ -208,3 +208,133 @@ grant execute on function public.couples_create_native_challenge(text,text,text,
 grant execute on function public.couples_record_google_play_payment(uuid,text,text,text) to service_role;
 grant execute on function public.couples_record_spin_result(uuid,text,integer,integer) to service_role;
 grant execute on function public.couples_cancel_native_game(uuid,text,text) to service_role;
+
+-- Keep the final cycle in the outcome phase long enough for both players
+-- to see the final I LOVE YOU LIKE wheel result before the game completes.
+create or replace function public.couples_advance(
+  p_challenge_id uuid,
+  p_finder_access_key_hash text
+) returns public.couples_challenges
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_row public.couples_challenges;
+begin
+  select * into v_row
+  from public.couples_challenges
+  where id=p_challenge_id and status='active'
+    and finder_access_key_hash=p_finder_access_key_hash
+  for update;
+
+  if not found then
+    raise exception using errcode='P0002', message='Game not found or access denied';
+  end if;
+  if v_row.phase<>'resolving' then
+    raise exception using errcode='22023', message='Round is not ready to advance';
+  end if;
+
+  if v_row.round_result<>'FOUND' and v_row.current_round<10 then
+    update public.couples_challenges
+    set current_round=current_round+1,
+        phase='round_active',
+        selected_door=null,
+        round_result=null,
+        round_started_at=now(),
+        round_deadline_at=now()+interval '8 seconds',
+        last_transition_at=now(),
+        updated_at=now()
+    where id=p_challenge_id returning * into v_row;
+    return v_row;
+  end if;
+
+  update public.couples_challenges
+  set phase='cycle_outcome',
+      selected_door=null,
+      round_result=null,
+      round_started_at=null,
+      round_deadline_at=null,
+      session_state=coalesce(session_state,'{}'::jsonb)||jsonb_build_object(
+        'outcome_cycle',v_row.current_cycle,
+        'outcome_hider_name',case when v_row.current_cycle%2=1 then v_row.hider_name else v_row.finder_name end,
+        'outcome_finder_name',case when v_row.current_cycle%2=1 then v_row.finder_name else v_row.hider_name end,
+        'outcome_result',v_row.round_result
+      ),
+      last_transition_at=now(),
+      updated_at=now()
+  where id=p_challenge_id returning * into v_row;
+  return v_row;
+end;
+$$;
+
+create or replace function public.couples_start_next_cycle(
+  p_challenge_id uuid,
+  p_finder_access_key_hash text
+) returns public.couples_challenges
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_row public.couples_challenges;
+  v_next_finder_hash text;
+  v_cycle_spins jsonb;
+begin
+  select * into v_row
+  from public.couples_challenges
+  where id=p_challenge_id and status='active'
+    and finder_access_key_hash=p_finder_access_key_hash
+  for update;
+
+  if not found then
+    raise exception using errcode='P0002', message='Game not found or access denied';
+  end if;
+  if v_row.phase<>'cycle_outcome' then
+    raise exception using errcode='22023', message='The next cycle is not ready';
+  end if;
+
+  v_cycle_spins := v_row.session_state->'spin_results'->v_row.current_cycle::text;
+  if v_cycle_spins is null
+     or not (v_cycle_spins ? 'wheel_1')
+     or not (v_cycle_spins ? 'wheel_2') then
+    raise exception using errcode='22023', message='Complete both surprise wheels before continuing';
+  end if;
+
+  if v_row.current_cycle>=6 then
+    update public.couples_challenges
+    set status='completed',
+        phase='completed',
+        last_transition_at=now(),
+        updated_at=now()
+    where id=p_challenge_id returning * into v_row;
+    return v_row;
+  end if;
+
+  v_next_finder_hash := case
+    when v_row.current_cycle % 2 = 1 then v_row.hider_owner_key_hash
+    else v_row.finder_owner_key_hash
+  end;
+  if v_next_finder_hash is null then
+    raise exception using errcode='22023', message='Next player identity is not available';
+  end if;
+
+  update public.couples_challenges
+  set phase='round_active',
+      current_cycle=current_cycle+1,
+      current_round=1,
+      finder_access_key_hash=v_next_finder_hash,
+      selected_door=null,
+      round_result=null,
+      round_started_at=now(),
+      round_deadline_at=now()+interval '8 seconds',
+      last_transition_at=now(),
+      updated_at=now()
+  where id=p_challenge_id returning * into v_row;
+  return v_row;
+end;
+$$;
+
+revoke all on function public.couples_advance(uuid,text) from public, anon, authenticated;
+revoke all on function public.couples_start_next_cycle(uuid,text) from public, anon, authenticated;
+grant execute on function public.couples_advance(uuid,text) to service_role;
+grant execute on function public.couples_start_next_cycle(uuid,text) to service_role;
