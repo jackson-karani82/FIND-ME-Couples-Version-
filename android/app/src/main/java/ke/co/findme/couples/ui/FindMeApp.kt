@@ -101,8 +101,8 @@ fun FindMeApp(
                 GameStage.HIDER_LIVE -> HiderLiveScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.FINDER_ROUNDS -> FinderRoundScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.ROUND_REVEAL -> RoundRevealScreen(ui,onNewGame={showNewGameDialog=true})
-                GameStage.WHEEL_ONE -> WheelScreen("I LOVE YOU LIKE…",spinCaption(ui)+" SPIN WHEEL 1",GameRules.wheelOne) { viewModel.recordSpin(1,it) }
-                GameStage.WHEEL_TWO -> WheelScreen("AND I LOVE YOU LIKE…",spinCaption(ui)+" NOW SPIN WHEEL 2",GameRules.wheelTwo) { viewModel.recordSpin(2,it) }
+                GameStage.WHEEL_ONE -> WheelScreen("I LOVE YOU LIKE…",spinCaption(ui)+" SPIN WHEEL 1",GameRules.wheelOne,ui.busy) { viewModel.recordSpin(1,it) }
+                GameStage.WHEEL_TWO -> WheelScreen("AND I LOVE YOU LIKE…",spinCaption(ui)+" NOW SPIN WHEEL 2",GameRules.wheelTwo,ui.busy) { viewModel.recordSpin(2,it) }
                 GameStage.SPIN_REVEAL_DELAY -> SpinRevealDelayScreen(onNewGame={showNewGameDialog=true})
                 GameStage.SPIN_RESULTS -> SpinResultsScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.WAITING_FOR_PARTNER -> WaitingScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
@@ -274,7 +274,7 @@ private fun FinderRoundScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit
             AnimatedVisibility(visible=true,enter=scaleIn(),modifier=Modifier.weight(1f)) {
                 LazyVerticalGrid(columns=GridCells.Fixed(3),modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp),userScrollEnabled=true) {
                     items((0 until ui.session.doorCount).toList()) { door ->
-                        AssetImage("door.webp",Modifier.fillMaxWidth().height(105.dp).clickable { vm.selectDoor(door) })
+                        AssetImage("door.webp",Modifier.fillMaxWidth().height(105.dp).clickable(enabled=!ui.busy) { vm.selectDoor(door) })
                     }
                 }
             }
@@ -318,7 +318,7 @@ private fun RevealDoor(index:Int,ui:GameUiState) {
 }
 
 @Composable
-private fun WheelScreen(title:String,subtitle:String,foods:List<Food>,onStop:(Int)->Unit) {
+private fun WheelScreen(title:String,subtitle:String,foods:List<Food>,saving:Boolean,onStop:(Int)->Unit) {
     val rotation=remember { Animatable(Random.nextFloat()*360f) }
     val scope=rememberCoroutineScope()
     var spinning by remember { mutableStateOf(false) }
@@ -343,6 +343,7 @@ private fun WheelScreen(title:String,subtitle:String,foods:List<Food>,onStop:(In
         if(spinStarted>0L) {
             for(second in 8 downTo 1) {
                 delay(1000)
+                if(!spinning) return@LaunchedEffect
                 secondsLeft=second-1
             }
             if(spinning) stopWheel()
@@ -391,10 +392,14 @@ private fun WheelScreen(title:String,subtitle:String,foods:List<Food>,onStop:(In
                 }
             }
             Text(secondsLeft.toString(),fontSize=26.sp,color=Blue,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=10.dp))
-            GameButton(if(spinning) "STOP SPIN" else "SPIN WHEEL",onClick={
-                if(!spinning) { stopped=false;secondsLeft=8;spinStarted=System.currentTimeMillis();spinning=true }
-                else scope.launch { stopWheel() }
-            })
+            GameButton(
+                if(saving) "SAVING RESULT..." else if(spinning) "STOP SPIN" else if(stopped) "SPIN AGAIN" else "SPIN WHEEL",
+                enabled=!saving,
+                onClick={
+                    if(spinning) scope.launch { stopWheel() }
+                    else if(!saving) { stopped=false;secondsLeft=8;spinStarted=System.currentTimeMillis();spinning=true }
+                }
+            )
             Text("If the 8-second timer runs out, the wheel stops automatically.",color=Navy,modifier=Modifier.padding(top=10.dp))
         }
     }
