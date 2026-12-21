@@ -4,6 +4,9 @@ on:
     branches: [native-android-foundation]
     paths: ['android/**', '.github/workflows/android-build.yml']
   workflow_dispatch:
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
