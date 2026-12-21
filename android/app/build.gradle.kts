@@ -4,7 +4,7 @@ plugins {
 }
 android {
     namespace = "ke.co.findme.couples"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         applicationId = "ke.co.findme.couples"
         minSdk = 24
