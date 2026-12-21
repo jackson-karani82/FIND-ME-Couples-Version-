@@ -11,10 +11,22 @@ function validOweCard(v:unknown){return Number.isInteger(v)&&Number(v)>=0&&Numbe
 function validShareCode(v:unknown){return typeof v==="string"&&/^[A-Za-z0-9_-]{8,64}$/.test(v)}
 function token(n=32){const a=new Uint8Array(n);crypto.getRandomValues(a);let s="";for(const b of a)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 function randomInt(max:number){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%max}
-function normalizePhone(v:unknown){const raw=typeof v==="string"?v.trim():"";const cleaned=raw.replace(/[\\s+()-]/g,"");const phone=cleaned.startsWith("0")?"254"+cleaned.slice(1):cleaned;return /^254[17]\\d{8}$/.test(phone)?phone:""}
-function b64url(bytes:Uint8Array){let s="";for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"")}
+function normalizePhone(v:unknown){
+  const raw=typeof v==="string"?v.trim():"";
+  const cleaned=raw.replace(/[^0-9]/g,"");
+  const phone=cleaned.startsWith("0")?"254"+cleaned.slice(1):cleaned;
+  return /^254[17][0-9]{8}$/.test(phone)?phone:"";
+}
+function b64url(bytes:Uint8Array){
+  let s="";for(const b of bytes)s+=String.fromCharCode(b);
+  return btoa(s).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
+}
 function enc64url(value:unknown){return b64url(new TextEncoder().encode(JSON.stringify(value)))}
-function pemBytes(pem:string){const b64=pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g,"");const raw=atob(b64);return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+function pemBytes(pem:string){
+  const compact=pem.split(String.fromCharCode(10)).join("").split(String.fromCharCode(13)).join("")
+    .replaceAll("-----BEGIN PRIVATE KEY-----","").replaceAll("-----END PRIVATE KEY-----","").replaceAll(" ","");
+  const raw=atob(compact);return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
 async function googleAccessToken(){
   const raw=Deno.env.get("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON");if(!raw)throw new Error("Google Play service account is not configured.");
   const account=JSON.parse(raw),now=Math.floor(Date.now()/1000),header=enc64url({alg:"RS256",typ:"JWT"});
