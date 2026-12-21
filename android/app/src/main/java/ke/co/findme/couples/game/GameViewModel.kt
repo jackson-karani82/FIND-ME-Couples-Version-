@@ -343,7 +343,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             }
             val seconds=state.optString("round_deadline_at").let {
                 if(it.isBlank()||it=="null") 0 else runCatching {
-                    val normalized=it.replace(Regex("\\.(\\d{3})\\d+(?=[+Z-])"), ".$1")
+                    val normalized=it.replace(Regex("\\.(\\d{1,3})\\d*(?=[+Z-])")) { match -> "." + match.groupValues[1].padEnd(3, '0') }
                     val parsed=runCatching {
                         SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX",Locale.US).apply { isLenient=false }.parse(normalized)
                     }.getOrNull() ?: SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",Locale.US).apply { isLenient=false }.parse(normalized)
