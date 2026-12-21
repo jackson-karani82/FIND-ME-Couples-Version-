@@ -209,8 +209,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             busy(true)
             try {
                 api.post("select_door",mapOf("challenge_id" to id,"finder_access_key" to key,"door" to door))
-                busy(false)
                 pollState()
+                busy(false)
             } catch(e:Exception) { busy(false); message(e.message ?: "That door could not be selected."); pollState() }
         }
     }
