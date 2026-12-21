@@ -44,6 +44,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 phase=s.optString("phase"),
                 paymentStatus=s.optString("paymentStatus","pending"),
                 shareUrl=s.optString("shareUrl").takeIf { it.isNotBlank() },
+                shareCode=s.optString("shareCode").takeIf { it.isNotBlank() },
                 wheelOneIndex=s.optInt("wheelOneIndex",-1).takeIf { it>=0 },
                 wheelTwoIndex=s.optInt("wheelTwoIndex",-1).takeIf { it>=0 }
             )
@@ -107,9 +108,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 ))
                 if(!verified.optBoolean("paid")) error("Google Play payment has not been confirmed.")
                 val token=s.challengeToken ?: secureKey()
-                val shareCode=secureKey()
+                val shareCode=s.shareCode ?: secureKey()
                 val url="https://findme-couples-version.netlify.app/challenge?challenge="+token
-                val prepared=s.copy(challengeToken=token,shareUrl=url,paymentStatus="paid")
+                val prepared=s.copy(challengeToken=token,shareUrl=url,shareCode=shareCode,paymentStatus="paid")
                 saveSession(prepared)
                 _ui.value=_ui.value.copy(session=prepared)
                 val link=api.post("issue_native_link",mapOf(
@@ -356,7 +357,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             .put("ownerKey",s.ownerKey).put("finderAccessKey",s.finderAccessKey)
             .put("initialRole",s.initialRole.name).put("role",s.role.name)
             .put("cycle",s.cycle).put("round",s.round).put("phase",s.phase)
-            .put("shareUrl",s.shareUrl).put("paymentStatus",s.paymentStatus)
+            .put("shareUrl",s.shareUrl).put("shareCode",s.shareCode).put("paymentStatus",s.paymentStatus)
             .put("wheelOneIndex",s.wheelOneIndex ?: -1).put("wheelTwoIndex",s.wheelTwoIndex ?: -1)
         secrets.put("active_session",json.toString())
     }
