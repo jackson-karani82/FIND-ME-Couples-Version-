@@ -278,11 +278,18 @@ private fun RoundRevealScreen(ui:GameUiState,onNewGame:()->Unit) {
         Column(Modifier.fillMaxSize().padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
             Text("ROUND " + ui.session.round + " RESULT",color=Blue,fontWeight=FontWeight.Black,fontSize=22.sp)
-            var visible by remember(ui.session.cycle,ui.session.round) { mutableStateOf(true) }
-            LaunchedEffect(ui.session.cycle,ui.session.round) { delay(1050); visible=false }
-            AnimatedVisibility(visible,enter=scaleIn(),exit=scaleOut(),modifier=Modifier.weight(1f)) {
-                LazyVerticalGrid(columns=GridCells.Fixed(3),modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                    items((0 until ui.session.doorCount).toList()) { door -> RevealDoor(door,ui) }
+            if(ui.session.role==LocalRole.HIDER) {
+                Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
+                    AssetImage("mascot-door.webp",Modifier.fillMaxWidth().heightIn(max=380.dp))
+                    AssetImage(if(ui.session.roundResult=="FOUND") "found.webp" else "lost.webp",Modifier.fillMaxWidth(.66f).height(150.dp))
+                }
+            } else {
+                var visible by remember(ui.session.cycle,ui.session.round) { mutableStateOf(true) }
+                LaunchedEffect(ui.session.cycle,ui.session.round) { delay(1050); visible=false }
+                AnimatedVisibility(visible,enter=scaleIn(),exit=scaleOut(),modifier=Modifier.weight(1f)) {
+                    LazyVerticalGrid(columns=GridCells.Fixed(3),modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                        items((0 until ui.session.doorCount).toList()) { door -> RevealDoor(door,ui) }
+                    }
                 }
             }
             Text(if(ui.session.roundResult=="FOUND") "FOUND!" else "NOT FOUND!",color=if(ui.session.roundResult=="FOUND") Color(0xFF1A9D42) else Color.Red,fontWeight=FontWeight.Black,fontSize=25.sp)
@@ -296,6 +303,7 @@ private fun RevealDoor(index:Int,ui:GameUiState) {
         AssetImage("door.webp",Modifier.fillMaxSize())
         if(ui.session.correctDoor==index) AssetImage("mascot.webp",Modifier.size(72.dp))
         if(ui.session.selectedDoor==index && ui.session.roundResult=="NOT FOUND") AssetImage("wrong.webp",Modifier.size(48.dp))
+        if(ui.session.selectedDoor==index && ui.session.roundResult=="FOUND") AssetImage("found.webp",Modifier.size(62.dp))
     }
 }
 
