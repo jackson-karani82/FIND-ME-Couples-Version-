@@ -25,6 +25,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private var transitionKey: String? = null
     private var timeoutKey: String? = null
     private var startRequestedKey: String? = null
+    private var waitingByChoice = false
 
     init {
         val saved = secrets.get("active_session")
@@ -80,7 +81,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun verifyPurchase(productId:String,purchaseToken:String) {
+    fun verifyPurchase(productId:String,purchaseToken:String,onVerified:(Boolean)->Unit={}) {
         val s=_ui.value.session
         val id=s.challengeId ?: return message("Your challenge could not be found.")
         val owner=s.ownerKey ?: return message("Your private game identity is missing.")
@@ -99,7 +100,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 val next=s.copy(challengeToken=token,shareUrl=url)
                 saveSession(next)
                 _ui.value=_ui.value.copy(session=next,stage=GameStage.SHARE_LINK,busy=false)
-            } catch(e:Exception) { busy(false); message(e.message ?: "Purchase verification failed.") }
+                onVerified(true)
+            } catch(e:Exception) { busy(false); message(e.message ?: "Purchase verification failed."); onVerified(false) }
         }
     }
 
@@ -203,7 +205,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun waitForPartner() { _ui.value=_ui.value.copy(stage=GameStage.WAITING_FOR_PARTNER) }
+    fun waitForPartner() { waitingByChoice=true; _ui.value=_ui.value.copy(stage=GameStage.WAITING_FOR_PARTNER) }
 
     fun cancelCurrentGame() {
         val s=_ui.value.session
@@ -260,6 +262,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 cancelledBy=state.optString("cancelled_by_name").takeIf { it.isNotBlank() && it!="null" }
             )
             saveSession(next)
+            if(phase!="cycle_outcome") waitingByChoice=false
             val stage=when(phase) {
                 "forfeited" -> GameStage.GAME_CANCELLED
                 "completed" -> GameStage.GAME_COMPLETE
@@ -269,6 +272,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     when {
                         one==null -> if(role==loser) GameStage.WHEEL_ONE else GameStage.WAITING_FOR_PARTNER
                         two==null -> if(role==loser) GameStage.WHEEL_TWO else GameStage.WAITING_FOR_PARTNER
+                        waitingByChoice -> GameStage.WAITING_FOR_PARTNER
                         else -> GameStage.SPIN_RESULTS
                     }
                 }
@@ -327,7 +331,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private fun clearSession() {
         pollingJob?.cancel(); pollingJob=null
         secrets.clear("active_session")
-        secrets.clear("owner_key")
+        waitingByChoice=false
         _ui.value=_ui.value.copy(session=Session(),stage=GameStage.REGISTRATION)
     }
     private fun secureKey():String {
