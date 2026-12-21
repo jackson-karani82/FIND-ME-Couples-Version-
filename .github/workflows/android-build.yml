@@ -25,4 +25,4 @@ jobs:
       - name: Type-check Supabase Edge Function
         run: deno check supabase/functions/couples-game/index.ts
       - name: Assemble debug APK
-        run: gradle -p android :app:assembleDebug
+        run: gradle -p android :app:testDebugUnitTest :app:assembleDebug
