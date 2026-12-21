@@ -35,7 +35,7 @@ begin
 
   if exists (
     select 1 from public.couples_challenges
-    where status='active'
+    where status in ('awaiting_finder','active')
       and (hider_owner_key_hash=p_hider_owner_key_hash or finder_owner_key_hash=p_hider_owner_key_hash)
   ) then
     raise exception using errcode='P0003', message='Player already has an active game';
