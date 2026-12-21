@@ -63,6 +63,22 @@ if(action==="create_native_challenge"){
   const row=Array.isArray(data)?data[0]:data;
   return json(201,{challenge_id:row.id,amount_kes:20,status:"awaiting_payment"});
 }
+if(action==="issue_native_link"){
+  const owner=body.owner_key,id=body.challenge_id,challengeToken=body.challenge_token,shareCode=body.share_code;
+  if(!validKey(owner)||typeof id!=="string"||!validKey(challengeToken)||!validShareCode(shareCode))return json(400,{error:"Valid challenge link details are required."});
+  const ownerHash=await sha256(owner),tokenHash=await sha256(challengeToken),shareHash=await sha256(shareCode);
+  const {data:row,error}=await db.rpc("couples_payment_challenge",{p_id:id,p_hider_owner_key_hash:ownerHash}).maybeSingle();
+  if(error||!row)return json(404,{error:"Challenge not found."});
+  if(row.payment_status!=="paid")return json(403,{error:"PAYMENT HAS NOT BEEN CONFIRMED."});
+  if(row.status!=="awaiting_finder")return json(409,{error:"Challenge is no longer available."});
+  if(row.challenge_token_hash){
+    if(row.challenge_token_hash!==tokenHash||row.share_code_hash!==shareHash)return json(409,{error:"A different invitation link has already been created for this game."});
+    return json(200,{ready:true,challenge_token:challengeToken,share_code:shareCode});
+  }
+  const {error:setError}=await db.rpc("couples_set_link_hashes",{p_id:id,p_hider_owner_key_hash:ownerHash,p_token_hash:tokenHash,p_share_hash:shareHash});
+  if(setError)return json(500,{error:"Challenge link could not be generated. Please try again."});
+  return json(200,{ready:true,challenge_token:challengeToken,share_code:shareCode});
+}
 if(action==="public_status"){const challengeToken=body.challenge_token,shareCode=body.share_code;if(!validKey(challengeToken)&&!validShareCode(shareCode))return json(400,{error:"Invalid challenge link."});const linkHash=await sha256(validShareCode(shareCode)?shareCode:challengeToken);const {data:row,error}=await db.rpc(validShareCode(shareCode)?"couples_public_status":"couples_public_status",{p_token_hash:linkHash}).maybeSingle();if(error||!row)return json(404,{error:"Challenge not found."});if(row.status!=="awaiting_finder"||row.payment_status!=="paid")return json(409,{error:"SORRY, CHALLANGE ALREADY CLAIMED."});return json(200,{available:true,hider_name:row.hider_name,finder_name:row.finder_name})}
 if(action==="claim"){const challengeToken=body.challenge_token,shareCode=body.share_code,finderOwner=body.finder_owner_key,access=body.finder_access_key;if((!validKey(challengeToken)&&!validShareCode(shareCode))||!validKey(finderOwner)||!validKey(access))return json(400,{error:"Valid Finder identity is required."});const linkHash=await sha256(validShareCode(shareCode)?shareCode:challengeToken);const {data,error}=await db.rpc("couples_claim_challenge",{p_challenge_token_hash:linkHash,p_finder_access_key_hash:await sha256(access),p_finder_owner_key_hash:await sha256(finderOwner)});if(error){if(error.code==="P0004")return json(409,{error:"TELL YOUR PARTNER YOU ARE READY TO PLAY, THEY LOG IN."});if(error.code==="P0003")return json(409,{error:"YOU ARE ALREADY IN AN ACTIVE GAME."});return json(error.code==="P0002"?409:400,{error:error.message})}const row=Array.isArray(data)?data[0]:data;return json(200,{claimed:true,state:publicState(row,"finder")})}
 if(action==="verify_play_purchase"){
