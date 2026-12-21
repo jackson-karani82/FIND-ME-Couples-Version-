@@ -110,6 +110,19 @@ class PlayBillingController(
         }
     }
 
+    fun refreshPurchases() {
+        if(!client.isReady) {
+            connect()
+            return
+        }
+        client.queryPurchasesAsync(
+            QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
+        ) { result, purchases ->
+            if(result.responseCode==BillingClient.BillingResponseCode.OK) purchases.forEach(onPurchase)
+            else onMessage("Could not refresh Google Play purchases: " + result.debugMessage)
+        }
+    }
+
     /** Call only after Supabase has verified and recorded the purchase token. */
     fun consumeVerifiedPurchase(token: String, onDone: (Boolean) -> Unit) {
         val params = com.android.billingclient.api.ConsumeParams.newBuilder()
