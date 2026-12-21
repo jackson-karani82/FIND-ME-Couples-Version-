@@ -25,7 +25,8 @@ data class Session(
     val wheelOneIndex:Int?=null,
     val wheelTwoIndex:Int?=null,
     val cancelledBy:String?=null,
-    val shareUrl:String?=null
+    val shareUrl:String?=null,
+    val paymentStatus:String="pending"
 )
 data class GameUiState(
     val registration:Registration=Registration(),
