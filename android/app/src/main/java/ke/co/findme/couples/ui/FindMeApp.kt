@@ -186,7 +186,7 @@ private fun RegistrationScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Uni
             OutlinedTextField(r.phoneNumber,{vm.updateRegistration(r.copy(phoneNumber=it))},label={Text("YOUR PHONE NUMBER")},singleLine=true,modifier=Modifier.fillMaxWidth())
             Spacer(Modifier.height(22.dp))
             GameButton(if(ui.busy)"PLEASE WAIT..." else "READY TO HIDE? YES",enabled=!ui.busy,onClick=vm::createChallenge)
-            Text("KSh 20 • 6 FULL BACK-TO-BACK GAME CYCLES",color=Navy,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=14.dp))
+            Text("KSh 20 • 6 FULL BACK-TO-BACK ROUNDS",color=Navy,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=14.dp))
         }
     }
 }
@@ -197,7 +197,7 @@ private fun PaymentScreen(ui:GameUiState,vm:GameViewModel,ready:Boolean,message:
         Column(Modifier.fillMaxWidth().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
             AssetImage("mascot-door.webp",Modifier.size(190.dp))
             Text("UNLOCK YOUR GAME",fontSize=25.sp,color=Blue,fontWeight=FontWeight.Black)
-            Text("KSh 20 unlocks six full back-to-back game cycles.",color=Navy,modifier=Modifier.padding(vertical=16.dp))
+            Text("KSh 20 unlocks 6 FULL BACK-TO-BACK ROUNDS.",color=Navy,modifier=Modifier.padding(vertical=16.dp))
             GameButton(if(ui.busy)"VERIFYING PAYMENT..." else if(ui.session.paymentStatus=="paid") "FINISH GAME SETUP" else "PAY WITH GOOGLE PLAY",enabled=ready&&!ui.busy,onClick=pay)
             if(!ready) Text(message ?: "Connecting to Google Play...",color=Navy,modifier=Modifier.padding(top=10.dp))
             SmallNewGameButton(onNewGame)
