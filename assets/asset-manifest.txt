@@ -1,0 +1,42 @@
+FIND ME Couples — Food Illustration Assets
+Wheel 1 (12 files):
+ugali
+chapo
+rice
+matoke
+mukimo
+muthokoi
+spaghetti
+mkate
+pilau
+chipo
+mandazi
+pancakes
+
+Wheel 2 (24 files):
+sukuma-wiki-na-chai
+supu-ya-ndengu
+uji-ya-njugu-na-miwa
+mayai-na-smokie
+maziwa-ya-ngamia
+minji-na-kanyama
+mihogo
+fish-wet-fry
+mitura-ya-200-bob
+uji-ya-brown-na-carrots
+samosa-tatu-na-ndimu
+spinach-na-liver-fry
+juice-ya-miwa-na-ndimu
+nyama-choma-kachumbari
+avocado-tatu-kubwa
+watermelon-na-mihogo
+kuku-fry-full
+picha-ya-mbuzi-choma
+madondo-na-pilipili-kiasi
+kuku-choma-full
+cabbage-nyama-mingi
+viazi-nyama-minji-stew
+mayai-scrambo
+picha-ya-pesa
+
+Files are individual WebP illustrations, 320 × 260 px, with transparent canvas.
