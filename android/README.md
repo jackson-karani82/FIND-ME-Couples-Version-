@@ -9,7 +9,7 @@ This is the native Kotlin + Jetpack Compose app branch. The legacy browser game 
 - Set PLAY_PRODUCT_ID to the one-time product configured in Google Play Console.
 
 ## Migration status
-This first foundation commit establishes the Android module, native Compose screens, full supplied food catalog, and local asset loading. It is not yet a production-ready game. The production couples-game Edge Function still contains the retired You Owe Me card and M-PESA requirements. Before release, the backend must be migrated for phone-number records, Google Play purchase-token verification, persisted wheel selections, atomic cycle switching, and permanent game cancellation. The UI also needs full backend and BillingClient wiring before real payments/gameplay are enabled.
+The native Android client uses the surprise food wheels as the shared post-round activity. It does not use or display any task card. The backend migration source includes phone-number records, Google Play purchase-token verification, persisted wheel selections, atomic cycle switching, and permanent game cancellation. The app is still in development and requires end-to-end testing before release.
 
 ## Assets
 The Android module loads from the repository's existing root assets directory, preserving uploaded paths and filenames.
