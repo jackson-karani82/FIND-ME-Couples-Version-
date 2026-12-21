@@ -48,8 +48,8 @@ private val Navy=Color(0xFF101B45)
 private val WheelColors=listOf(Yellow,Color.White,Purple,Color(0xFF1976D2))
 
 private fun spinCaption(ui:GameUiState):String = when {
-    ui.session.role==LocalRole.HIDER && ui.session.outcomeResult=="FOUND" -> "YOUR PARTNER FOUND YOU — CREATE THE SURPRISE."
-    ui.session.role==LocalRole.FINDER && ui.session.outcomeResult=="NOT FOUND" -> "YOU DIDN'T FIND YOUR PARTNER — CREATE THE SURPRISE."
+    ui.session.role==LocalRole.HIDER && ui.session.outcomeResult=="FOUND" -> "YOUR PARTNER FOUND YOU — SPIN THE SURPRISE WHEELS."
+    ui.session.role==LocalRole.FINDER && ui.session.outcomeResult=="NOT FOUND" -> "YOU DIDN'T FIND YOUR PARTNER — SPIN THE SURPRISE WHEELS."
     else -> "NOW CREATE YOUR SURPRISE MESSAGE."
 }
 
@@ -86,7 +86,6 @@ fun FindMeApp(
     }
     LaunchedEffect(ui.stage) {
         if(ui.stage==GameStage.PAYMENT) billing.connect { billingReady=it }
-        if(ui.stage==GameStage.SHARE_LINK) viewModel.startHiderLive()
     }
     DisposableEffect(billing) { onDispose { billing.close() } }
 
@@ -199,7 +198,7 @@ private fun PaymentScreen(ui:GameUiState,vm:GameViewModel,ready:Boolean,message:
         Column(Modifier.fillMaxWidth().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
             AssetImage("mascot-door.webp",Modifier.size(190.dp))
             Text("UNLOCK YOUR GAME",fontSize=25.sp,color=Blue,fontWeight=FontWeight.Black)
-            Text("KSh 20 unlocks 6 FULL BACK-TO-BACK ROUNDS.",color=Navy,modifier=Modifier.padding(vertical=16.dp))
+            Text("KSh 20 unlocks 6 FULL GAME CYCLES.",color=Navy,modifier=Modifier.padding(vertical=16.dp))
             GameButton(if(ui.busy)"VERIFYING PAYMENT..." else if(ui.session.paymentStatus=="paid") "FINISH GAME SETUP" else "PAY WITH GOOGLE PLAY",enabled=ready&&!ui.busy,onClick=pay)
             if(!ready) Text(message ?: "Connecting to Google Play...",color=Navy,modifier=Modifier.padding(top=10.dp))
             SmallNewGameButton(onNewGame)
@@ -413,7 +412,7 @@ private fun SpinRevealDelayScreen(onNewGame:()->Unit) {
         Column(Modifier.fillMaxSize().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
             AssetImage("mascot-door.webp",Modifier.size(190.dp))
-            Text("GETTING YOUR I LOVE YOU MESSAGE READY…",color=Blue,fontSize=22.sp,fontWeight=FontWeight.Black)
+            Text("GETTING YOUR I LOVE YOU LIKE… RESULT READY.",color=Blue,fontSize=22.sp,fontWeight=FontWeight.Black)
         }
     }
 }
