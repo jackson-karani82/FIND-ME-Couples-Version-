@@ -269,9 +269,11 @@ private fun FinderRoundScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit
             Text("WHERE IS YOUR PARTNER?",fontSize=22.sp,color=Navy,fontWeight=FontWeight.Black)
             Text("ROUND " + ui.session.round + " / 10",color=Blue,fontWeight=FontWeight.Bold)
             Text(ui.secondsLeft.toString(),fontSize=42.sp,color=Blue,fontWeight=FontWeight.Black)
-            LazyVerticalGrid(columns=GridCells.Fixed(3),modifier=Modifier.weight(1f).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp),userScrollEnabled=true) {
-                items((0 until ui.session.doorCount).toList()) { door ->
-                    AssetImage("door.webp",Modifier.fillMaxWidth().height(105.dp).clickable { vm.selectDoor(door) })
+            AnimatedVisibility(visible=true,enter=scaleIn(),modifier=Modifier.weight(1f)) {
+                LazyVerticalGrid(columns=GridCells.Fixed(3),modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp),userScrollEnabled=true) {
+                    items((0 until ui.session.doorCount).toList()) { door ->
+                        AssetImage("door.webp",Modifier.fillMaxWidth().height(105.dp).clickable { vm.selectDoor(door) })
+                    }
                 }
             }
         }
