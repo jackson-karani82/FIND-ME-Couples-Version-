@@ -236,7 +236,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun backToRegistration() { _ui.value=_ui.value.copy(stage=GameStage.REGISTRATION) }
+    fun backToRegistration() { clearSession(); _ui.value=_ui.value.copy(registration=Registration(),stage=GameStage.REGISTRATION) }
 
     private fun startPolling() {
         if(pollingJob?.isActive==true) return
