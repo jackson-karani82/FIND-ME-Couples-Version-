@@ -55,22 +55,21 @@ fun FindMeApp(
     var showNewGameDialog by remember { mutableStateOf(false) }
     var billingReady by remember { mutableStateOf(false) }
     var billingMessage by remember { mutableStateOf<String?>(null) }
+    val billingRef = remember { arrayOfNulls<PlayBillingController>(1) }
     val billing= remember(viewModel) {
         PlayBillingController(context,
             onPurchase={ purchase ->
                 if(purchase.purchaseState==Purchase.PurchaseState.PURCHASED) {
                     val product=purchase.products.firstOrNull() ?: BuildConfig.PLAY_PRODUCT_ID
                     viewModel.verifyPurchase(product,purchase.purchaseToken) { ok ->
-                        if(ok) {
-                            billing.consumeVerifiedPurchase(purchase.purchaseToken) { consumed ->
-                                if(!consumed) billingMessage="Payment was verified. Please reopen the game if it does not unlock."
-                            }
+                        if(ok) billingRef[0]?.consumeVerifiedPurchase(purchase.purchaseToken) { consumed ->
+                            if(!consumed) billingMessage="Payment was verified. Please reopen the game if it does not unlock."
                         }
                     }
                 } else billingMessage="Your Google Play payment is still pending."
             },
             onMessage={ billingMessage=it }
-        )
+        ).also { billingRef[0]=it }
     }
     LaunchedEffect(incomingChallengeToken) {
         if(!incomingChallengeToken.isNullOrBlank()) viewModel.openChallengeInvite(incomingChallengeToken)
