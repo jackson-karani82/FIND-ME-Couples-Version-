@@ -122,7 +122,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 ))
                 if(!verified.optBoolean("paid")) error("Google Play payment has not been confirmed.")
                 val token=s.challengeToken ?: secureKey()
-                val shareCode=s.shareCode ?: secureKey()
+                val shareCode=s.shareCode ?: secureKey().filter { it.isLetterOrDigit() }.take(10).uppercase()
                 val url="https://findme-couples-version.netlify.app/challenge?challenge="+token
                 val prepared=s.copy(challengeToken=token,shareUrl=url,shareCode=shareCode,paymentStatus="paid")
                 saveSession(prepared)
