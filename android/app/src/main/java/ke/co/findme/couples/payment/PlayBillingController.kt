@@ -12,6 +12,7 @@ import com.android.billingclient.api.ProductDetailsResponseListener
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
+import com.android.billingclient.api.QueryPurchasesParams
 
 /**
  * Google Play Billing client. A purchase is NOT treated as paid until the
@@ -72,7 +73,14 @@ class PlayBillingController(
             if (result.responseCode != BillingClient.BillingResponseCode.OK || productDetails == null) {
                 onMessage("The game purchase is not available in Google Play yet.")
                 onReady(false)
-            } else onReady(true)
+            } else {
+                client.queryPurchasesAsync(
+                    QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
+                ) { purchasesResult, purchases ->
+                    if(purchasesResult.responseCode==BillingClient.BillingResponseCode.OK) purchases.forEach(onPurchase)
+                }
+                onReady(true)
+            }
         })
     }
 
