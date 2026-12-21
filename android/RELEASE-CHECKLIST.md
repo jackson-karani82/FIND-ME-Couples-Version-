@@ -4,8 +4,8 @@ The native client and backend source are staged on this branch. Do not publish a
 
 ## 1. Permanent Android application ID
 
-The permanent application ID is `com.findmefunchallenge.couple` and the canonical domain is `https://findmefunchallenge.com`.
-The application ID is now locked in source. Keep it unchanged when creating the Play Console app; a published listing cannot change its application ID.
+The user has confirmed the permanent application ID: `com.findmefunchallenge.couples`. The canonical domain is `https://findmefunchallenge.com`.
+The confirmed application ID is set in the Android app, landing-page Play Store links, and Supabase Google Play purchase-verification fallback. Keep it unchanged when creating the Play Console app; a published listing cannot change its application ID.
 
 ## 2. Google Play Billing
 
