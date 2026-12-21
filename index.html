@@ -60,9 +60,13 @@
   <div><a href="privacy-policy.html">Privacy Policy</a><a href="terms-of-service.html">Terms of Service</a></div>
 </footer>
 <script>
-  // Replace this package ID only after the final Play Console application ID is confirmed.
-  const playStoreUrl = "https://play.google.com/store/apps/details?id=ke.co.findme.couples";
-  document.querySelectorAll("[data-play-link]").forEach(link => link.href = playStoreUrl);
+  // The challenge token is passed through Google Play Install Referrer so the invited player can continue after installing.
+  const packageId = "ke.co.findme.couples"; // provisional until the final Play Console application ID is approved
+  const challengeToken = new URLSearchParams(location.search).get("challenge");
+  const storeUrl = new URL("https://play.google.com/store/apps/details");
+  storeUrl.searchParams.set("id", packageId);
+  if (challengeToken) storeUrl.searchParams.set("referrer", new URLSearchParams({challenge: challengeToken}).toString());
+  document.querySelectorAll("[data-play-link]").forEach(link => link.href = storeUrl.toString());
   document.getElementById("year").textContent = new Date().getFullYear();
   const toggle = document.querySelector(".menu-toggle");
   const nav = document.querySelector(".nav");
