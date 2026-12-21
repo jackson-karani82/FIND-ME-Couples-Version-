@@ -42,13 +42,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 role=if (s.optString("role")=="FINDER") LocalRole.FINDER else LocalRole.HIDER,
                 cycle=s.optInt("cycle",1), round=s.optInt("round",1),
                 phase=s.optString("phase"),
+                paymentStatus=s.optString("paymentStatus","pending"),
                 shareUrl=s.optString("shareUrl").takeIf { it.isNotBlank() },
                 wheelOneIndex=s.optInt("wheelOneIndex",-1).takeIf { it>=0 },
                 wheelTwoIndex=s.optInt("wheelTwoIndex",-1).takeIf { it>=0 }
             )
             _ui.value = _ui.value.copy(session=session,stage=GameStage.WAITING_FOR_PARTNER)
             val restoredStage = when {
-                session.challengeToken != null && session.initialRole==LocalRole.HIDER && session.phase=="awaiting_finder" -> GameStage.SHARE_LINK
+                session.challengeToken != null && session.initialRole==LocalRole.HIDER -> GameStage.SHARE_LINK
+                session.initialRole==LocalRole.HIDER && session.paymentStatus=="pending" -> GameStage.PAYMENT
                 session.initialRole==LocalRole.HIDER && session.phase=="waiting_to_start" -> GameStage.HIDER_LIVE
                 else -> GameStage.WAITING_FOR_PARTNER
             }
@@ -85,7 +87,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     "owner_key" to owner,"hider_name" to r.name.trim(),
                     "finder_name" to r.partnerName.trim(),"phone_number" to r.phoneNumber.trim()
                 ))
-                val s=Session(challengeId=result.getString("challenge_id"),ownerKey=owner,role=LocalRole.HIDER,initialRole=LocalRole.HIDER)
+                val s=Session(challengeId=result.getString("challenge_id"),ownerKey=owner,role=LocalRole.HIDER,initialRole=LocalRole.HIDER,paymentStatus="pending")
                 saveSession(s)
                 _ui.value=_ui.value.copy(session=s,stage=GameStage.PAYMENT,busy=false)
             } catch(e:Exception) { busy(false); message(e.message ?: "Could not create your challenge.") }
@@ -104,11 +106,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     "product_id" to productId,"purchase_token" to purchaseToken
                 ))
                 if(!verified.optBoolean("paid")) error("Google Play payment has not been confirmed.")
-                val link=api.post("issue_link",mapOf("challenge_id" to id,"owner_key" to owner))
-                val token=link.optString("challenge_token")
-                if(token.isBlank()) error("Your invitation link could not be generated.")
+                val token=s.challengeToken ?: secureKey()
+                val shareCode=secureKey()
                 val url="https://findme-couples-version.netlify.app/challenge?challenge="+token
-                val next=s.copy(challengeToken=token,shareUrl=url)
+                val prepared=s.copy(challengeToken=token,shareUrl=url,paymentStatus="paid")
+                saveSession(prepared)
+                _ui.value=_ui.value.copy(session=prepared)
+                val link=api.post("issue_native_link",mapOf(
+                    "challenge_id" to id,"owner_key" to owner,
+                    "challenge_token" to token,"share_code" to shareCode
+                ))
+                if(!link.optBoolean("ready")) error("Your invitation link could not be generated.")
+                val next=prepared.copy(shareUrl=url)
                 saveSession(next)
                 _ui.value=_ui.value.copy(session=next,stage=GameStage.SHARE_LINK,busy=false)
                 onVerified(true)
@@ -347,7 +356,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             .put("ownerKey",s.ownerKey).put("finderAccessKey",s.finderAccessKey)
             .put("initialRole",s.initialRole.name).put("role",s.role.name)
             .put("cycle",s.cycle).put("round",s.round).put("phase",s.phase)
-            .put("shareUrl",s.shareUrl).put("wheelOneIndex",s.wheelOneIndex ?: -1).put("wheelTwoIndex",s.wheelTwoIndex ?: -1)
+            .put("shareUrl",s.shareUrl).put("paymentStatus",s.paymentStatus)
+            .put("wheelOneIndex",s.wheelOneIndex ?: -1).put("wheelTwoIndex",s.wheelTwoIndex ?: -1)
         secrets.put("active_session",json.toString())
     }
     private fun clearSession() {
