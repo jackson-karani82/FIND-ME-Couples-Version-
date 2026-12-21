@@ -61,7 +61,7 @@
 </footer>
 <script>
   // The challenge token is passed through Google Play Install Referrer so the invited player can continue after installing.
-  const packageId = "com.findmefunchallenge.couple"; // Provisional only; confirm the final Play application ID before publishing.
+  const packageId = "com.findmefunchallenge.couples"; // Confirmed Google Play application ID.
   const challengeToken = new URLSearchParams(location.search).get("challenge");
   const storeUrl = new URL("https://play.google.com/store/apps/details");
   storeUrl.searchParams.set("id", packageId);
