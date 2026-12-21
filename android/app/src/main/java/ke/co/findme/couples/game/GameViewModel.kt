@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.security.SecureRandom
-import java.util.Base64
+import android.util.Base64
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val api = CouplesGameApi()
@@ -299,7 +301,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 else -> _ui.value.stage
             }
             val seconds=state.optString("round_deadline_at").let {
-                if(it.isBlank()||it=="null") 0 else ((java.time.Instant.parse(it).toEpochMilli()-System.currentTimeMillis()).coerceAtLeast(0)/1000).toInt().plus(1)
+                if(it.isBlank()||it=="null") 0 else runCatching {
+                    val parsed=SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US).apply { timeZone=java.util.TimeZone.getTimeZone("UTC") }.parse(it)
+                    (((parsed?.time ?: System.currentTimeMillis())-System.currentTimeMillis()).coerceAtLeast(0)/1000).toInt()+1
+                }.getOrDefault(0)
             }
             _ui.value=_ui.value.copy(session=next,stage=stage,secondsLeft=seconds.coerceIn(0,8),registration=localNames)
             if(phase=="waiting_to_start" && role==LocalRole.FINDER && (next.initialRole==LocalRole.HIDER || secrets.getFlag("finder_intro_done"))) {
@@ -353,7 +358,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
     private fun secureKey():String {
         val bytes=ByteArray(32).also(random::nextBytes)
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        return Base64.encodeToString(bytes,Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
     }
     private fun busy(value:Boolean) { _ui.value=_ui.value.copy(busy=value) }
     private fun message(value:String) { _ui.value=_ui.value.copy(message=value) }
