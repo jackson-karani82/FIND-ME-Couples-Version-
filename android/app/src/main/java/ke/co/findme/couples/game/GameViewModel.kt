@@ -58,7 +58,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 session.initialRole==LocalRole.HIDER && session.phase=="waiting_to_start" -> GameStage.HIDER_LIVE
                 else -> GameStage.WAITING_FOR_PARTNER
             }
-            _ui.value = _ui.value.copy(session=session.copy(shareUrl=session.challengeToken?.let { "https://findme-couples-version.netlify.app/challenge?challenge="+it }),stage=restoredStage)
+            _ui.value = _ui.value.copy(session=session.copy(shareUrl=session.challengeToken?.let { "https://findmefunchallenge.com/challenge?challenge="+it }),stage=restoredStage)
             if (session.challengeId != null) {
                 if(session.initialRole==LocalRole.HIDER && session.challengeToken!=null && session.shareCode!=null && session.paymentStatus=="paid") {
                     viewModelScope.launch {
@@ -126,7 +126,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 if(!verified.optBoolean("paid")) error("Google Play payment has not been confirmed.")
                 val token=s.challengeToken ?: secureKey()
                 val shareCode=s.shareCode ?: secureKey().filter { it.isLetterOrDigit() }.take(10).uppercase()
-                val url="https://findme-couples-version.netlify.app/challenge?challenge="+token
+                val url="https://findmefunchallenge.com/challenge?challenge="+token
                 val prepared=s.copy(challengeToken=token,shareUrl=url,shareCode=shareCode,paymentStatus="paid")
                 saveSession(prepared)
                 _ui.value=_ui.value.copy(session=prepared)
