@@ -40,7 +40,7 @@ async function googleAccessToken(){
 }
 async function verifyGooglePurchase(productId:string,purchaseToken:string){
   const expected=Deno.env.get("GOOGLE_PLAY_PRODUCT_ID")||"find_me_six_cycles";
-  const packageName=Deno.env.get("GOOGLE_PLAY_PACKAGE_NAME")||"ke.co.findme.couples";
+  const packageName=Deno.env.get("GOOGLE_PLAY_PACKAGE_NAME")||"com.findmefunchallenge.couple";
   if(productId!==expected)throw new Error("Unexpected Google Play product.");
   const access=await googleAccessToken();
   const endpoint="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"+encodeURIComponent(packageName)+"/purchases/products/"+encodeURIComponent(productId)+"/tokens/"+encodeURIComponent(purchaseToken);
