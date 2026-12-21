@@ -1,146 +1,412 @@
 package ke.co.findme.couples.ui
 
+import android.app.Activity
 import android.graphics.BitmapFactory
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.android.billingclient.api.Purchase
+import ke.co.findme.couples.BuildConfig
+import ke.co.findme.couples.game.*
+import ke.co.findme.couples.payment.PlayBillingController
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import ke.co.findme.couples.game.GameRules
+import kotlin.math.floor
 import kotlin.random.Random
 
-private val Blue = Color(0xFF0755C8)
-private val Yellow = Color(0xFFFFD600)
-private val Purple = Color(0xFF6817A8)
-private val Navy = Color(0xFF101B45)
+private val Blue=Color(0xFF0755C8)
+private val Yellow=Color(0xFFFFD600)
+private val Purple=Color(0xFF6817A8)
+private val Navy=Color(0xFF101B45)
+private val WheelColors=listOf(Yellow,Color.White,Purple,Color(0xFF1976D2))
 
 @Composable
-fun FindMeApp() {
-    var page by remember { mutableStateOf("intro") }
-    var name by remember { mutableStateOf("") }
-    var partner by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var round by remember { mutableIntStateOf(1) }
-    var firstFood by remember { mutableIntStateOf(-1) }
-    var secondFood by remember { mutableIntStateOf(-1) }
+fun FindMeApp(
+    viewModel: GameViewModel = viewModel(),
+    incomingChallengeToken: String? = null
+) {
+    val ui by viewModel.ui.collectAsState()
+    val context= LocalContext.current
+    val activity=context as? Activity
+    var showNewGameDialog by remember { mutableStateOf(false) }
+    var billingReady by remember { mutableStateOf(false) }
+    var billingMessage by remember { mutableStateOf<String?>(null) }
+    val billing= remember(viewModel) {
+        PlayBillingController(context,
+            onPurchase={ purchase ->
+                if(purchase.purchaseState==Purchase.PurchaseState.PURCHASED) {
+                    val product=purchase.products.firstOrNull() ?: BuildConfig.PLAY_PRODUCT_ID
+                    viewModel.verifyPurchase(product,purchase.purchaseToken) { ok ->
+                        if(ok) {
+                            billing.consumeVerifiedPurchase(purchase.purchaseToken) { consumed ->
+                                if(!consumed) billingMessage="Payment was verified. Please reopen the game if it does not unlock."
+                            }
+                        }
+                    }
+                } else billingMessage="Your Google Play payment is still pending."
+            },
+            onMessage={ billingMessage=it }
+        )
+    }
+    LaunchedEffect(incomingChallengeToken) {
+        if(!incomingChallengeToken.isNullOrBlank()) viewModel.openChallengeInvite(incomingChallengeToken)
+    }
+    LaunchedEffect(ui.stage) {
+        if(ui.stage==GameStage.PAYMENT) billing.connect { billingReady=it }
+        if(ui.stage==GameStage.SHARE_LINK) viewModel.startHiderLive()
+    }
+    DisposableEffect(billing) { onDispose { billing.close() } }
 
-    MaterialTheme(colorScheme = lightColorScheme(primary = Blue, secondary = Yellow)) {
-        when (page) {
-            "intro" -> ImageInstruction("find-me-have-you-heard.webp", "CLICK NEXT") { page = "rules" }
-            "rules" -> ImageInstruction("find-me-rules.webp", "CLICK NEXT") { page = "howto" }
-            "howto" -> ImageInstruction("find-me-how-to-play.webp", "YES! BEGIN GAME") { page = "register" }
-            "register" -> Registration(name, { name = it }, partner, { partner = it }, phone, { phone = it }) { if (name.isNotBlank() && partner.isNotBlank() && phone.isNotBlank()) page = "payment" }
-            "payment" -> BasicStage("UNLOCK YOUR GAME", "KSh 20 • SIX FULL BACK-TO-BACK ROUNDS", "PAY WITH GOOGLE PLAY") { page = "share" }
-            "share" -> BasicStage("YOUR CHALLENGE IS READY", "Share your private challenge link with your partner on WhatsApp. Return and press DONE to watch LIVE.") { page = "hider-live" }
-            "hider-live" -> BasicStage("WATCH LIVE", "Your partner's doors and side timer will appear here while they play.") { }
-            "finder-intro" -> ImageInstruction("find-me-finder-how-to-play.webp", "START GAME") { page = "finder" }
-            "finder" -> BasicStage("ROUND " + round + " / 10", GameRules.doorCounts[round - 1].toString() + " doors • 8 seconds") { if (round < 10) { round++; page = "round-reveal" } else page = "wheel-one" }
-            "round-reveal" -> BasicStage("CORRECT DOOR REVEALED", "Doors zoom away, pause briefly, then the next round zooms in.") { page = "finder" }
-            "wheel-one" -> WheelScreen("I LOVE YOU LIKE…", "SPIN WHEEL 1", GameRules.wheelOne.size) { firstFood = it; page = "wheel-two" }
-            "wheel-two" -> WheelScreen("AND I LOVE YOU LIKE…", "NOW SPIN WHEEL 2", GameRules.wheelTwo.size) { secondFood = it; page = "spin-results" }
-            "spin-results" -> BasicStage("I LOVE YOU LIKE…", "Wheel 1: " + GameRules.wheelOne.getOrNull(firstFood)?.name + "\nWheel 2: " + GameRules.wheelTwo.getOrNull(secondFood)?.name) { page = "waiting" }
-            "waiting" -> BasicStage("WAITING FOR YOUR PARTNER", "When the other player presses YOUR TURN TO HIDE, your phone changes roles automatically.") { page = "finder" }
-            else -> BasicStage("GAME COMPLETE", "Six cycles completed.") { page = "register" }
+    MaterialTheme(colorScheme=lightColorScheme(primary=Blue,secondary=Yellow,background=Color.White)) {
+        Box(Modifier.fillMaxSize()) {
+            when(ui.stage) {
+                GameStage.HIDER_INTRO -> InstructionScreen(listOf("find-me-have-you-heard.webp","find-me-rules.webp","find-me-how-to-play.webp"),listOf("CLICK NEXT","CLICK NEXT","YES! BEGIN GAME")) { viewModel.completeHiderIntro() }
+                GameStage.FINDER_INTRO -> InstructionScreen(listOf("find-me-finder-how-to-play.webp"),listOf("START GAME")) { viewModel.completeFinderIntro() }
+                GameStage.REGISTRATION -> RegistrationScreen(ui,viewModel,onNewGame={ showNewGameDialog=true })
+                GameStage.PAYMENT -> PaymentScreen(ui,viewModel,billingReady,billingMessage,{ activity?.let(billing::purchase) },onNewGame={showNewGameDialog=true})
+                GameStage.SHARE_LINK -> ShareLinkScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
+                GameStage.HIDER_LIVE -> HiderLiveScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
+                GameStage.FINDER_ROUNDS -> FinderRoundScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
+                GameStage.ROUND_REVEAL -> RoundRevealScreen(ui,onNewGame={showNewGameDialog=true})
+                GameStage.WHEEL_ONE -> WheelScreen("I LOVE YOU LIKE…","SPIN WHEEL 1",GameRules.wheelOne.size) { viewModel.recordSpin(1,it) }
+                GameStage.WHEEL_TWO -> WheelScreen("AND I LOVE YOU LIKE…","NOW SPIN WHEEL 2",GameRules.wheelTwo.size) { viewModel.recordSpin(2,it) }
+                GameStage.SPIN_RESULTS -> SpinResultsScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
+                GameStage.WAITING_FOR_PARTNER -> WaitingScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
+                GameStage.GAME_COMPLETE -> MessageScreen("GAME COMPLETE","You have completed all six cycles.", "START A NEW GAME") { viewModel.backToRegistration() }
+                GameStage.GAME_CANCELLED -> MessageScreen(
+                    "THIS GAME HAS ENDED",
+                    "The current game has been ended by " + (ui.session.cancelledBy ?: "your partner") + ". Check your WhatsApp if they have started a new game, or you can create a new game.",
+                    "CLOSE"
+                ) { viewModel.backToRegistration() }
+            }
+            ui.message?.let { msg ->
+                AlertDialog(onDismissRequest=viewModel::clearMessage,title={Text("FIND ME")},text={Text(msg)},confirmButton={TextButton(onClick=viewModel::clearMessage){Text("OK")}})
+            }
+            billingMessage?.let { msg ->
+                AlertDialog(onDismissRequest={billingMessage=null},title={Text("GOOGLE PLAY")},text={Text(msg)},confirmButton={TextButton(onClick={billingMessage=null}){Text("OK")}})
+            }
+            if(showNewGameDialog) {
+                AlertDialog(
+                    onDismissRequest={showNewGameDialog=false},
+                    title={Text("START NEW GAME?")},
+                    text={Text("Do you want to start a new different game? Please note this will stop the current one.")},
+                    confirmButton={Button(onClick={showNewGameDialog=false;viewModel.cancelCurrentGame()},colors=ButtonDefaults.buttonColors(containerColor=Blue)){Text("YES, CREATE NEW GAME")}},
+                    dismissButton={TextButton(onClick={showNewGameDialog=false}){Text("NO")}}
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun ImageInstruction(asset: String, button: String, next: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Color.White).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        AssetImage(asset, Modifier.weight(1f).fillMaxWidth())
-        GameButton(button, next); Spacer(Modifier.height(12.dp))
+private fun InstructionScreen(images:List<String>,buttons:List<String>,done:()->Unit) {
+    var index by remember { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize().background(Color.White).padding(horizontal=10.dp, vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+        AssetImage(images[index],Modifier.weight(1f).fillMaxWidth())
+        GameButton(buttons[index]) {
+            if(index<images.lastIndex) index++ else done()
+        }
+        Spacer(Modifier.height(12.dp))
     }
 }
 
 @Composable
-private fun Registration(name: String, onName: (String) -> Unit, partner: String, onPartner: (String) -> Unit, phone: String, onPhone: (String) -> Unit, submit: () -> Unit) {
+private fun RegistrationScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit) {
+    val r=ui.registration
     Box(Modifier.fillMaxSize()) {
-        AssetImage("home-screen-background.webp", Modifier.fillMaxSize())
-        Column(Modifier.align(Alignment.Center).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            AssetImage("website/find-me-logo-mascot.webp", Modifier.fillMaxWidth().height(150.dp))
-            OutlinedTextField(name, onName, label = { Text("WRITE YOUR NAME") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        AssetImage("home-screen-background.webp",Modifier.fillMaxSize())
+        Column(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal=22.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+            AssetImage("website/find-me-logo-mascot.webp",Modifier.fillMaxWidth().height(155.dp))
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(partner, onPartner, label = { Text("WRITE YOUR PARTNER'S NAME") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(phone, onPhone, label = { Text("YOUR PHONE NUMBER") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(18.dp)); GameButton("READY TO HIDE? YES", submit)
-            Text("KSh 20 • 6 FULL BACK-TO-BACK ROUNDS", color = Navy, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+            OutlinedTextField(r.name,{vm.updateRegistration(r.copy(name=it))},label={Text("WRITE YOUR NAME")},singleLine=true,modifier=Modifier.fillMaxWidth())
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(r.partnerName,{vm.updateRegistration(r.copy(partnerName=it))},label={Text("WRITE YOUR PARTNER'S NAME")},singleLine=true,modifier=Modifier.fillMaxWidth())
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(r.phoneNumber,{vm.updateRegistration(r.copy(phoneNumber=it))},label={Text("YOUR PHONE NUMBER")},singleLine=true,modifier=Modifier.fillMaxWidth())
+            Spacer(Modifier.height(22.dp))
+            GameButton(if(ui.busy)"PLEASE WAIT..." else "READY TO HIDE? YES",vm::createChallenge,enabled=!ui.busy)
+            Text("KSh 20 • 6 FULL BACK-TO-BACK GAME CYCLES",color=Navy,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=14.dp))
         }
     }
 }
 
 @Composable
-private fun BasicStage(title: String, body: String, button: String = "CONTINUE", action: () -> Unit) {
-    Box(Modifier.fillMaxSize()) {
-        AssetImage("background.webp", Modifier.fillMaxSize())
-        Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, color = Blue, fontWeight = FontWeight.Black, fontSize = 24.sp)
-            Text(body, color = Navy, modifier = Modifier.padding(vertical = 18.dp))
-            GameButton(button, action)
+private fun PaymentScreen(ui:GameUiState,vm:GameViewModel,ready:Boolean,message:String?,pay:()->Unit,onNewGame:()->Unit) {
+    StageBackground {
+        Column(Modifier.fillMaxWidth().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+            AssetImage("mascot-door.webp",Modifier.size(190.dp))
+            Text("UNLOCK YOUR GAME",fontSize=25.sp,color=Blue,fontWeight=FontWeight.Black)
+            Text("KSh 20 unlocks six full back-to-back game cycles.",color=Navy,modifier=Modifier.padding(vertical=16.dp))
+            GameButton(if(ui.busy)"VERIFYING PAYMENT..." else "PAY WITH GOOGLE PLAY",pay,enabled=ready&&!ui.busy)
+            if(!ready) Text(message ?: "Connecting to Google Play...",color=Navy,modifier=Modifier.padding(top=10.dp))
+            SmallNewGameButton(onNewGame)
         }
     }
 }
 
 @Composable
-private fun WheelScreen(title: String, subtitle: String, count: Int, onStop: (Int) -> Unit) {
-    val rotation = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
+private fun ShareLinkScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit) {
+    val context=LocalContext.current
+    StageBackground {
+        Column(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+                AssetImage("mascot-door.webp",Modifier.weight(1f).height(175.dp))
+                Text("YOUR CHALLENGE\nIS READY",color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Black,modifier=Modifier.weight(1f))
+            }
+            Text("SEND IT TO YOUR PARTNER",color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Black)
+            Text(ui.session.shareUrl ?: "",color=Blue,fontWeight=FontWeight.Bold,modifier=Modifier.fillMaxWidth().padding(vertical=14.dp).background(Color.White,RoundedCornerShape(10.dp)).padding(12.dp))
+            GameButton("SHARE WITH YOUR PARTNER ON WHATSAPP") {
+                val send=android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type="text/plain";putExtra(android.content.Intent.EXTRA_TEXT,vm.shareMessage())
+                }
+                context.startActivity(android.content.Intent.createChooser(send,"Share your FIND ME challenge"))
+            }
+            Text("THEN COME BACK AND CLICK DONE TO WATCH YOUR PARTNER PLAY",color=Yellow,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=18.dp))
+            GameButton("DONE") { vm.startHiderLive() }
+        }
+    }
+}
+
+@Composable
+private fun HiderLiveScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit) {
+    StageBackground {
+        Column(Modifier.fillMaxSize().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
+            Text("CYCLE " + ui.session.cycle + " OF 6",color=Blue,fontWeight=FontWeight.Black)
+            Text(if(ui.session.phase=="waiting_to_start") "WAITING FOR YOUR PARTNER TO START" else "WILL YOUR PARTNER FIND YOU?",color=Navy,fontWeight=FontWeight.Black,fontSize=21.sp)
+            Text("ROUND " + ui.session.round + " / 10",color=Blue,fontWeight=FontWeight.Bold)
+            Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
+                AssetImage("mascot-door.webp",Modifier.fillMaxWidth().heightIn(max=370.dp))
+            }
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text("8s",color=Navy,fontWeight=FontWeight.Black)
+                Spacer(Modifier.width(10.dp))
+                LinearProgressIndicator(progress={ui.secondsLeft/8f},modifier=Modifier.weight(1f).height(12.dp),color=Yellow,trackColor=Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FinderRoundScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit) {
+    StageBackground {
+        Column(Modifier.fillMaxSize().padding(horizontal=12.dp,vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                Text("CYCLE " + ui.session.cycle + " OF 6",color=Blue,fontWeight=FontWeight.Black)
+                SmallNewGameButton(onNewGame)
+            }
+            Text("WHERE IS YOUR PARTNER?",fontSize=22.sp,color=Navy,fontWeight=FontWeight.Black)
+            Text("ROUND " + ui.session.round + " / 10",color=Blue,fontWeight=FontWeight.Bold)
+            Text(ui.secondsLeft.toString(),fontSize=42.sp,color=Blue,fontWeight=FontWeight.Black)
+            LazyVerticalGrid(columns=GridCells.Fixed(3),modifier=Modifier.weight(1f).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp),userScrollEnabled=true) {
+                items((0 until ui.session.doorCount).toList()) { door ->
+                    AssetImage("door.webp",Modifier.fillMaxWidth().height(105.dp).clickable { vm.selectDoor(door) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoundRevealScreen(ui:GameUiState,onNewGame:()->Unit) {
+    StageBackground {
+        Column(Modifier.fillMaxSize().padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
+            Text("ROUND " + ui.session.round + " RESULT",color=Blue,fontWeight=FontWeight.Black,fontSize=23.sp)
+            val doors=(0 until ui.session.doorCount).toList()
+            var visible by remember(ui.session.cycle,ui.session.round) { mutableStateOf(true) }
+            LaunchedEffect(ui.session.cycle,ui.session.round) { delay(1050); visible=false }
+            AnimatedVisibility(visible,enter=scaleIn(),exit=scaleOut()) {
+                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        doors.take(3).forEach { d -> RevealDoor(d,ui) }
+                    }
+                    if(doors.size>3) Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        doors.drop(3).take(3).forEach { d -> RevealDoor(d,ui) }
+                    }
+                }
+            }
+            Text(if(ui.session.roundResult=="FOUND") "FOUND!" else "NOT FOUND!",color=if(ui.session.roundResult=="FOUND") Color(0xFF1A9D42) else Color.Red,fontWeight=FontWeight.Black,fontSize=26.sp)
+        }
+    }
+}
+
+@Composable
+private fun RevealDoor(index:Int,ui:GameUiState) {
+    Box(Modifier.size(width=95.dp,height=135.dp),contentAlignment=Alignment.Center) {
+        AssetImage("door.webp",Modifier.fillMaxSize())
+        if(ui.session.correctDoor==index) AssetImage("mascot.webp",Modifier.size(72.dp))
+        if(ui.session.selectedDoor==index && ui.session.roundResult=="NOT FOUND") AssetImage("wrong.webp",Modifier.size(48.dp))
+    }
+}
+
+@Composable
+private fun WheelScreen(title:String,subtitle:String,count:Int,onStop:(Int)->Unit) {
+    val rotation=remember { Animatable(Random.nextFloat()*360f) }
+    val scope=rememberCoroutineScope()
     var spinning by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().background(Color(0xFFFFFDF7)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(title, color = Purple, fontWeight = FontWeight.Black, fontSize = 24.sp)
-        Text(subtitle, color = Blue, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(16.dp))
-        Canvas(Modifier.size(310.dp)) {
-            val sweep = 360f / count
-            val colors = listOf(Yellow, Color.White, Purple, Blue)
-            for (i in 0 until count) drawArc(colors[i % colors.size], rotation.value + i * sweep, sweep, true)
-            drawCircle(Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(6.dp.toPx()))
-            drawCircle(Color(0xFFFFE45C), radius = size.minDimension * .10f)
+    var spinStarted by remember { mutableLongStateOf(0L) }
+    var stopped by remember { mutableStateOf(false) }
+
+    suspend fun stopWheel() {
+        if(stopped) return
+        stopped=true
+        spinning=false
+        rotation.animateTo(rotation.value+Random.nextInt(65,220),tween(650))
+        val normalized=((360f-(rotation.value%360f))%360f+360f)%360f
+        val chosen=floor(normalized/(360f/count)).toInt().coerceIn(0,count-1)
+        onStop(chosen)
+    }
+    LaunchedEffect(spinning,spinStarted) {
+        if(spinning) {
+            while(spinning) rotation.animateTo(rotation.value+360f,tween(1050,easing=LinearEasing))
+        }
+    }
+    LaunchedEffect(spinStarted) {
+        if(spinStarted>0L) {
+            delay(8000)
+            if(spinning) stopWheel()
+        }
+    }
+    Column(Modifier.fillMaxSize().background(Color(0xFFFFFDF7)).padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+        Text(title,color=Purple,fontSize=25.sp,fontWeight=FontWeight.Black)
+        Text(subtitle,color=Blue,fontWeight=FontWeight.Bold)
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.size(320.dp),contentAlignment=Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val sweep=360f/count
+                for(i in 0 until count) drawArc(WheelColors[i%WheelColors.size],rotation.value+i*sweep-90f,sweep,true)
+                drawCircle(Color.White,style=androidx.compose.ui.graphics.drawscope.Stroke(7.dp.toPx()))
+                drawCircle(Color(0xFF174EA6),radius=size.minDimension*.115f)
+                drawCircle(Yellow,radius=size.minDimension*.075f)
+            }
+            Canvas(Modifier.fillMaxSize()) {
+                val x=size.width/2
+                val path=androidx.compose.ui.graphics.Path().apply {
+                    moveTo(x,0f);lineTo(x-18.dp.toPx(),34.dp.toPx());lineTo(x+18.dp.toPx(),34.dp.toPx());close()
+                }
+                drawPath(path,Color.Red)
+            }
         }
         Spacer(Modifier.height(20.dp))
-        GameButton(if (spinning) "STOP SPIN" else "SPIN WHEEL", {
-            if (!spinning) {
-                spinning = true
-                scope.launch {
-                    val target = rotation.value + Random.nextInt(5, 9) * 360f + Random.nextFloat() * 360f
-                    rotation.animateTo(target, tween(4300))
-                    spinning = false
-                    onStop(Random.nextInt(count))
-                }
-            } else {
-                scope.launch { rotation.animateTo(rotation.value + 360f, tween(500)); spinning = false; onStop(Random.nextInt(count)) }
-            }
+        GameButton(if(spinning) "STOP SPIN" else "SPIN WHEEL",{
+            if(!spinning) {
+                stopped=false;spinStarted=System.currentTimeMillis();spinning=true
+            } else scope.launch { stopWheel() }
         })
-        Text("If the timer runs out, a random stop is selected.", color = Navy, modifier = Modifier.padding(top = 10.dp))
+        Text("If the 8-second timer runs out, the wheel stops automatically.",color=Navy,modifier=Modifier.padding(top=10.dp))
     }
 }
 
 @Composable
-private fun GameButton(text: String, action: () -> Unit) {
-    Button(onClick = action, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Blue)) {
-        Text(text, color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.padding(vertical = 5.dp))
+private fun SpinResultsScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit) {
+    val one=GameRules.wheelOne.getOrNull(ui.session.wheelOneIndex ?: -1)
+    val two=GameRules.wheelTwo.getOrNull(ui.session.wheelTwoIndex ?: -1)
+    StageBackground {
+        Column(Modifier.fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
+            Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
+                AssetImage("spin-results-popup-card.webp",Modifier.fillMaxWidth().height(440.dp))
+                Column(Modifier.fillMaxWidth(.86f),horizontalAlignment=Alignment.CenterHorizontally) {
+                    Text("I LOVE YOU LIKE…",color=Blue,fontWeight=FontWeight.Black,fontSize=22.sp)
+                    Row(horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+                        FoodResult(one?.asset,one?.name,Modifier.weight(1f))
+                        Text("+",fontSize=30.sp,color=Purple,fontWeight=FontWeight.Black)
+                        FoodResult(two?.asset,two?.name,Modifier.weight(1f))
+                    }
+                }
+            }
+            if(ui.session.role==LocalRole.FINDER) {
+                GameButton("YOUR TURN TO HIDE") { vm.startNextCycle() }
+            } else {
+                GameButton("CLICK HERE TO WAIT YOUR TURN TO FIND") { vm.waitForPartner() }
+            }
+        }
     }
 }
 
 @Composable
-private fun AssetImage(path: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val bitmap = remember(path) { runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull() }
-    if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = null, modifier = modifier)
-    else Box(modifier.background(Color(0xFFE9EFFA)), contentAlignment = Alignment.Center) { Text("Missing asset: " + path) }
+private fun FoodResult(asset:String?,name:String?,modifier:Modifier) {
+    Column(modifier.padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+        if(asset!=null) AssetImage(asset,Modifier.fillMaxWidth().height(115.dp))
+        Text(name ?: "",color=Navy,fontWeight=FontWeight.Black,fontSize=13.sp)
+    }
+}
+
+@Composable
+private fun WaitingScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit) {
+    StageBackground {
+        Column(Modifier.fillMaxSize().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
+            Spacer(Modifier.weight(1f))
+            AssetImage("mascot-door.webp",Modifier.fillMaxWidth().height(250.dp))
+            Text("WAITING FOR YOUR PARTNER",fontSize=24.sp,color=Blue,fontWeight=FontWeight.Black)
+            Text("When your partner presses YOUR TURN TO HIDE, your screen will automatically become the Finder screen.",color=Navy)
+            Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun MessageScreen(title:String,body:String,button:String,action:()->Unit) {
+    StageBackground { Column(Modifier.align(Alignment.Center).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+        Text(title,color=Blue,fontSize=25.sp,fontWeight=FontWeight.Black)
+        Text(body,color=Navy,modifier=Modifier.padding(vertical=20.dp))
+        GameButton(button,action)
+    } }
+}
+
+@Composable
+private fun StageBackground(content:@Composable BoxScope.()->Unit) {
+    Box(Modifier.fillMaxSize()) {
+        AssetImage("background.webp",Modifier.fillMaxSize())
+        content()
+    }
+}
+
+@Composable
+private fun SmallNewGameButton(onClick:()->Unit) {
+    TextButton(onClick=onClick,contentPadding=PaddingValues(horizontal=9.dp,vertical=2.dp)) {
+        Text("START NEW GAME?",fontSize=11.sp,color=Blue,fontWeight=FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun GameButton(text:String,onClick:()->Unit,enabled:Boolean=true) {
+    Button(onClick=onClick,enabled=enabled,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue)) {
+        Text(text,color=Color.White,fontWeight=FontWeight.Black,modifier=Modifier.padding(vertical=5.dp))
+    }
+}
+
+@Composable
+private fun AssetImage(path:String,modifier:Modifier=Modifier) {
+    val context= LocalContext.current
+    val bitmap= remember(path) { runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull() }
+    if(bitmap!=null) Image(bitmap.asImageBitmap(),contentDescription=null,modifier=modifier)
+    else Box(modifier.background(Color(0xFFE9EFFA)),contentAlignment=Alignment.Center){Text("Missing asset: "+path,color=Navy)}
 }
