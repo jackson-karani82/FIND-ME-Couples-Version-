@@ -2,7 +2,7 @@ name: Android build
 on:
   push:
     branches: [native-android-foundation]
-    paths: ['android/**', '.github/workflows/android-build.yml']
+    paths: ['android/**', 'supabase/**', '.github/workflows/android-build.yml']
   workflow_dispatch:
 concurrency:
   group: android-build-${{ github.ref }}
@@ -19,5 +19,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.1.0'
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Function
+        run: deno check supabase/functions/couples-game/index.ts
       - name: Assemble debug APK
         run: gradle -p android :app:assembleDebug
