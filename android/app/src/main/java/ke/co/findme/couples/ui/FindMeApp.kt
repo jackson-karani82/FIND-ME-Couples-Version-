@@ -94,7 +94,9 @@ fun FindMeApp(
                 GameStage.HIDER_INTRO -> InstructionScreen(listOf("find-me-have-you-heard.webp","find-me-rules.webp","find-me-how-to-play.webp"),listOf("CLICK NEXT","CLICK NEXT","YES! BEGIN GAME")) { viewModel.completeHiderIntro() }
                 GameStage.FINDER_INTRO -> InstructionScreen(listOf("find-me-finder-how-to-play.webp"),listOf("START GAME")) { viewModel.completeFinderIntro() }
                 GameStage.REGISTRATION -> RegistrationScreen(ui,viewModel,onNewGame={ showNewGameDialog=true })
-                GameStage.PAYMENT -> PaymentScreen(ui,viewModel,billingReady,billingMessage,{ activity?.let(billing::purchase) },onNewGame={showNewGameDialog=true})
+                GameStage.PAYMENT -> PaymentScreen(ui,viewModel,billingReady,billingMessage,{
+                    if(ui.session.paymentStatus=="paid") billing.refreshPurchases() else activity?.let(billing::purchase)
+                },onNewGame={showNewGameDialog=true})
                 GameStage.SHARE_LINK -> ShareLinkScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.HIDER_LIVE -> HiderLiveScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.FINDER_ROUNDS -> FinderRoundScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
@@ -196,7 +198,7 @@ private fun PaymentScreen(ui:GameUiState,vm:GameViewModel,ready:Boolean,message:
             AssetImage("mascot-door.webp",Modifier.size(190.dp))
             Text("UNLOCK YOUR GAME",fontSize=25.sp,color=Blue,fontWeight=FontWeight.Black)
             Text("KSh 20 unlocks six full back-to-back game cycles.",color=Navy,modifier=Modifier.padding(vertical=16.dp))
-            GameButton(if(ui.busy)"VERIFYING PAYMENT..." else "PAY WITH GOOGLE PLAY",enabled=ready&&!ui.busy,onClick=pay)
+            GameButton(if(ui.busy)"VERIFYING PAYMENT..." else if(ui.session.paymentStatus=="paid") "FINISH GAME SETUP" else "PAY WITH GOOGLE PLAY",enabled=ready&&!ui.busy,onClick=pay)
             if(!ready) Text(message ?: "Connecting to Google Play...",color=Navy,modifier=Modifier.padding(top=10.dp))
             SmallNewGameButton(onNewGame)
         }
