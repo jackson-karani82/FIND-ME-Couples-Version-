@@ -6,7 +6,7 @@ android {
     namespace = "ke.co.findme.couples"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.findmefunchallenge.couple"
+        applicationId = "com.findmefunchallenge.couples"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
