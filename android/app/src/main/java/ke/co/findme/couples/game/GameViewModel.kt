@@ -24,6 +24,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private var pollingJob: Job? = null
     private var transitionKey: String? = null
     private var timeoutKey: String? = null
+    private var startRequestedKey: String? = null
 
     init {
         val saved = secrets.get("active_session")
@@ -140,6 +141,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val id=s.challengeId ?: return
         val key=currentFinderKey(s,s.cycle)
         if(key.isBlank()) return message("Your Finder session key is missing.")
+        val requestKey=s.cycle.toString()+":"+s.round
+        if(startRequestedKey==requestKey) return
+        startRequestedKey=requestKey
         viewModelScope.launch {
             try {
                 api.post("start_round",mapOf("challenge_id" to id,"finder_access_key" to key))
@@ -270,13 +274,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 "resolving" -> GameStage.ROUND_REVEAL
                 "round_active" -> if(role==LocalRole.FINDER) GameStage.FINDER_ROUNDS else GameStage.HIDER_LIVE
-                "waiting_to_start" -> if(role==LocalRole.FINDER) GameStage.FINDER_INTRO else GameStage.HIDER_LIVE
+                "waiting_to_start" -> if(role==LocalRole.FINDER) {
+                    if(secrets.getFlag("finder_intro_done")) GameStage.FINDER_ROUNDS else GameStage.FINDER_INTRO
+                } else GameStage.HIDER_LIVE
                 else -> _ui.value.stage
             }
             val seconds=state.optString("round_deadline_at").let {
                 if(it.isBlank()||it=="null") 0 else ((java.time.Instant.parse(it).toEpochMilli()-System.currentTimeMillis()).coerceAtLeast(0)/1000).toInt().plus(1)
             }
             _ui.value=_ui.value.copy(session=next,stage=stage,secondsLeft=seconds.coerceIn(0,8))
+            if(phase=="waiting_to_start" && role==LocalRole.FINDER && secrets.getFlag("finder_intro_done")) {
+                startFirstFinderRound()
+            }
             if(phase=="round_active" && role==LocalRole.FINDER && seconds<=0) {
                 val key=cycle.toString()+":"+round
                 if(timeoutKey!=key) {
@@ -301,10 +310,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun currentFinderKey(s:Session,cycle:Int):String {
-        val isOriginalHiderNowFinder = (cycle%2==0 && s.initialRole==LocalRole.HIDER)
-        val isOriginalFinderStillFinder = (cycle%2==1 && s.initialRole==LocalRole.FINDER)
-        return if(isOriginalHiderNowFinder||isOriginalFinderStillFinder) s.ownerKey.orEmpty()
-        else s.finderAccessKey.orEmpty()
+        // The invitation claim creates a separate Finder access key for cycle 1.
+        // Every later cycle uses the current Finder's persistent owner key.
+        return if(cycle==1 && s.initialRole==LocalRole.FINDER) s.finderAccessKey.orEmpty()
+        else s.ownerKey.orEmpty()
     }
 
     private fun saveSession(s:Session) {
