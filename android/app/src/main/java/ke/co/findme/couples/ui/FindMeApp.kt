@@ -156,9 +156,9 @@ private fun InstructionScreen(images:List<String>,buttons:List<String>,done:()->
     var index by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().background(Color.White).padding(horizontal=10.dp, vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
         AssetImage(images[index],Modifier.weight(1f).fillMaxWidth())
-        GameButton(buttons[index]) {
+        GameButton(buttons[index], onClick = {
             if(index<images.lastIndex) index++ else done()
-        }
+        })
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -177,7 +177,7 @@ private fun RegistrationScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Uni
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(r.phoneNumber,{vm.updateRegistration(r.copy(phoneNumber=it))},label={Text("YOUR PHONE NUMBER")},singleLine=true,modifier=Modifier.fillMaxWidth())
             Spacer(Modifier.height(22.dp))
-            GameButton(if(ui.busy)"PLEASE WAIT..." else "READY TO HIDE? YES",vm::createChallenge,enabled=!ui.busy)
+            GameButton(if(ui.busy)"PLEASE WAIT..." else "READY TO HIDE? YES",enabled=!ui.busy,onClick=vm::createChallenge)
             Text("KSh 20 • 6 FULL BACK-TO-BACK GAME CYCLES",color=Navy,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=14.dp))
         }
     }
@@ -190,7 +190,7 @@ private fun PaymentScreen(ui:GameUiState,vm:GameViewModel,ready:Boolean,message:
             AssetImage("mascot-door.webp",Modifier.size(190.dp))
             Text("UNLOCK YOUR GAME",fontSize=25.sp,color=Blue,fontWeight=FontWeight.Black)
             Text("KSh 20 unlocks six full back-to-back game cycles.",color=Navy,modifier=Modifier.padding(vertical=16.dp))
-            GameButton(if(ui.busy)"VERIFYING PAYMENT..." else "PAY WITH GOOGLE PLAY",pay,enabled=ready&&!ui.busy)
+            GameButton(if(ui.busy)"VERIFYING PAYMENT..." else "PAY WITH GOOGLE PLAY",enabled=ready&&!ui.busy,onClick=pay)
             if(!ready) Text(message ?: "Connecting to Google Play...",color=Navy,modifier=Modifier.padding(top=10.dp))
             SmallNewGameButton(onNewGame)
         }
@@ -354,7 +354,7 @@ private fun WheelScreen(title:String,subtitle:String,foods:List<Food>,onStop:(In
             }
         }
         Spacer(Modifier.height(18.dp))
-        GameButton(if(spinning) "STOP SPIN" else "SPIN WHEEL",{
+        GameButton(if(spinning) "STOP SPIN" else "SPIN WHEEL",onClick={
             if(!spinning) { stopped=false;spinStarted=System.currentTimeMillis();spinning=true }
             else scope.launch { stopWheel() }
         })
@@ -383,8 +383,8 @@ private fun SpinResultsScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit
                 }
             }
             Spacer(Modifier.height(10.dp))
-            if(ui.session.role==LocalRole.FINDER) GameButton("YOUR TURN TO HIDE") { vm.startNextCycle() }
-            else GameButton("CLICK HERE TO WAIT YOUR TURN TO FIND") { vm.waitForPartner() }
+            if(ui.session.role==LocalRole.FINDER) GameButton("YOUR TURN TO HIDE",onClick={vm.startNextCycle()})
+            else GameButton("CLICK HERE TO WAIT YOUR TURN TO FIND",onClick={vm.waitForPartner()})
         }
     }
 }
@@ -416,7 +416,7 @@ private fun MessageScreen(title:String,body:String,button:String,action:()->Unit
     StageBackground { Column(Modifier.align(Alignment.Center).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
         Text(title,color=Blue,fontSize=25.sp,fontWeight=FontWeight.Black)
         Text(body,color=Navy,modifier=Modifier.padding(vertical=20.dp))
-        GameButton(button,action)
+        GameButton(button,onClick=action)
     } }
 }
 
@@ -436,7 +436,7 @@ private fun SmallNewGameButton(onClick:()->Unit) {
 }
 
 @Composable
-private fun GameButton(text:String,onClick:()->Unit,enabled:Boolean=true) {
+private fun GameButton(text:String,enabled:Boolean=true,onClick:()->Unit) {
     Button(onClick=onClick,enabled=enabled,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp),colors=ButtonDefaults.buttonColors(containerColor=Blue)) {
         Text(text,color=Color.White,fontWeight=FontWeight.Black,modifier=Modifier.padding(vertical=5.dp))
     }
