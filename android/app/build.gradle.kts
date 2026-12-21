@@ -12,7 +12,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         buildConfigField("String", "SUPABASE_URL", "\"https://iltfoljxwntneonaztxa.supabase.co\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\""+providers.gradleProperty("SUPABASE_ANON_KEY").orElse("").get()+"\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\""+providers.gradleProperty("SUPABASE_ANON_KEY").orElse("sb_publishable_HUs3q3-5wTzh5Em6sb6J7Q_LMj1iIeh").get()+"\"")
         buildConfigField("String", "PLAY_PRODUCT_ID", "\""+providers.gradleProperty("PLAY_PRODUCT_ID").orElse("find_me_six_cycles").get()+"\"")
     }
     buildFeatures { compose = true; buildConfig = true }
