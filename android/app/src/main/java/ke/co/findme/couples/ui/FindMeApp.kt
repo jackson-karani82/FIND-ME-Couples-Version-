@@ -91,8 +91,8 @@ fun FindMeApp(
                 GameStage.HIDER_LIVE -> HiderLiveScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.FINDER_ROUNDS -> FinderRoundScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.ROUND_REVEAL -> RoundRevealScreen(ui,onNewGame={showNewGameDialog=true})
-                GameStage.WHEEL_ONE -> WheelScreen("I LOVE YOU LIKE…","SPIN WHEEL 1",GameRules.wheelOne.size) { viewModel.recordSpin(1,it) }
-                GameStage.WHEEL_TWO -> WheelScreen("AND I LOVE YOU LIKE…","NOW SPIN WHEEL 2",GameRules.wheelTwo.size) { viewModel.recordSpin(2,it) }
+                GameStage.WHEEL_ONE -> WheelScreen("I LOVE YOU LIKE…","SPIN WHEEL 1",GameRules.wheelOne) { viewModel.recordSpin(1,it) }
+                GameStage.WHEEL_TWO -> WheelScreen("AND I LOVE YOU LIKE…","NOW SPIN WHEEL 2",GameRules.wheelTwo) { viewModel.recordSpin(2,it) }
                 GameStage.SPIN_RESULTS -> SpinResultsScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.WAITING_FOR_PARTNER -> WaitingScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.GAME_COMPLETE -> MessageScreen("GAME COMPLETE","You have completed all six cycles.", "START A NEW GAME") { viewModel.backToRegistration() }
@@ -270,7 +270,7 @@ private fun RevealDoor(index:Int,ui:GameUiState) {
 }
 
 @Composable
-private fun WheelScreen(title:String,subtitle:String,count:Int,onStop:(Int)->Unit) {
+private fun WheelScreen(title:String,subtitle:String,foods:List<Food>,onStop:(Int)->Unit) {
     val rotation=remember { Animatable(Random.nextFloat()*360f) }
     val scope=rememberCoroutineScope()
     var spinning by remember { mutableStateOf(false) }
@@ -283,32 +283,38 @@ private fun WheelScreen(title:String,subtitle:String,count:Int,onStop:(Int)->Uni
         spinning=false
         rotation.animateTo(rotation.value+Random.nextInt(65,220),tween(650))
         val normalized=((360f-(rotation.value%360f))%360f+360f)%360f
-        val chosen=floor(normalized/(360f/count)).toInt().coerceIn(0,count-1)
+        val chosen=kotlin.math.floor(normalized/(360f/foods.size)).toInt().coerceIn(0,foods.lastIndex)
         onStop(chosen)
     }
     LaunchedEffect(spinning,spinStarted) {
-        if(spinning) {
-            while(spinning) rotation.animateTo(rotation.value+360f,tween(1050,easing=LinearEasing))
-        }
+        if(spinning) while(spinning) rotation.animateTo(rotation.value+360f,tween(1050,easing=LinearEasing))
     }
     LaunchedEffect(spinStarted) {
-        if(spinStarted>0L) {
-            delay(8000)
-            if(spinning) stopWheel()
-        }
+        if(spinStarted>0L) { delay(8000); if(spinning) stopWheel() }
     }
-    Column(Modifier.fillMaxSize().background(Color(0xFFFFFDF7)).padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+
+    Column(Modifier.fillMaxSize().background(Color(0xFFFFFDF7)).padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
         Text(title,color=Purple,fontSize=25.sp,fontWeight=FontWeight.Black)
         Text(subtitle,color=Blue,fontWeight=FontWeight.Bold)
-        Spacer(Modifier.height(14.dp))
-        Box(Modifier.size(320.dp),contentAlignment=Alignment.Center) {
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.size(330.dp),contentAlignment=Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                val sweep=360f/count
-                for(i in 0 until count) drawArc(WheelColors[i%WheelColors.size],rotation.value+i*sweep-90f,sweep,true)
+                val sweep=360f/foods.size
+                for(i in foods.indices) drawArc(WheelColors[i%WheelColors.size],rotation.value+i*sweep-90f,sweep,true)
                 drawCircle(Color.White,style=androidx.compose.ui.graphics.drawscope.Stroke(7.dp.toPx()))
-                drawCircle(Color(0xFF174EA6),radius=size.minDimension*.115f)
-                drawCircle(Yellow,radius=size.minDimension*.075f)
+                drawCircle(Color(0xFF174EA6),radius=size.minDimension*.12f)
+                drawCircle(Yellow,radius=size.minDimension*.078f)
             }
+            foods.forEachIndexed { i, food ->
+                val sweep=360f/foods.size
+                val angle=Math.toRadians((rotation.value+i*sweep+sweep/2f-90f).toDouble())
+                val radius=if(foods.size>16) 112f else 108f
+                val iconSize=if(foods.size>16) 25.dp else 38.dp
+                Box(Modifier.offset(x=(kotlin.math.cos(angle)*radius).dp,y=(kotlin.math.sin(angle)*radius).dp).size(iconSize),contentAlignment=Alignment.Center) {
+                    AssetImage(food.asset,Modifier.fillMaxSize())
+                }
+            }
+            AssetImage("website/find-me-logo-mascot.webp",Modifier.size(64.dp))
             Canvas(Modifier.fillMaxSize()) {
                 val x=size.width/2
                 val path=androidx.compose.ui.graphics.Path().apply {
@@ -317,11 +323,10 @@ private fun WheelScreen(title:String,subtitle:String,count:Int,onStop:(Int)->Uni
                 drawPath(path,Color.Red)
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
         GameButton(if(spinning) "STOP SPIN" else "SPIN WHEEL",{
-            if(!spinning) {
-                stopped=false;spinStarted=System.currentTimeMillis();spinning=true
-            } else scope.launch { stopWheel() }
+            if(!spinning) { stopped=false;spinStarted=System.currentTimeMillis();spinning=true }
+            else scope.launch { stopWheel() }
         })
         Text("If the 8-second timer runs out, the wheel stops automatically.",color=Navy,modifier=Modifier.padding(top=10.dp))
     }
