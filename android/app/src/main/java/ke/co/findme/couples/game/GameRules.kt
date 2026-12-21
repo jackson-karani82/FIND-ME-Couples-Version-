@@ -26,6 +26,6 @@ object GameRules {
         Food("Kuku Fry Full","wheel-2/kuku-fry-full.webp"), Food("Picha ya Mbuzi Choma","wheel-2/picha-ya-mbuzi-choma.webp"),
         Food("Madondo na Pilipili Kiasi","wheel-2/madondo-na-pilipili-kiasi.webp"), Food("Kuku Choma Full","wheel-2/kuku-choma-full.webp"),
         Food("Cabbage Nyama Mingi","wheel-2/cabbage-nyama-mingi.webp"), Food("Viazi Nyama Minji Stew","wheel-2/viazi-nyama-minji-stew.webp"),
-        Food("Mayai Scrambo","wheel-2/mayai-scrambo.webp"), Food("Picha ya Pesa","wheel-2/picha-ya-pesa.webp")
+        Food("Mayai Scrambo","wheel-2/mayai-scrambo.webp")
     )
 }
