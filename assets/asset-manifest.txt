@@ -13,7 +13,7 @@ chipo
 mandazi
 pancakes
 
-Wheel 2 (24 files):
+Wheel 2 (23 files):
 sukuma-wiki-na-chai
 supu-ya-ndengu
 uji-ya-njugu-na-miwa
@@ -37,6 +37,5 @@ kuku-choma-full
 cabbage-nyama-mingi
 viazi-nyama-minji-stew
 mayai-scrambo
-picha-ya-pesa
 
 Files are individual WebP illustrations, 320 × 260 px, with transparent canvas.
