@@ -4,7 +4,7 @@ The native client and backend source are staged on this branch. Do not publish a
 
 ## 1. Permanent Android application ID
 
-The current code uses `ke.co.findme.couples` as a provisional application ID in:
+The current code uses `com.findmefunchallenge.couple` as a provisional application ID in:
 - `android/app/build.gradle.kts`
 - `supabase/functions/couples-game/index.ts` default Google Play package name
 - `index.html` Play Store link
@@ -46,7 +46,7 @@ New backend actions include native challenge creation, Google Play purchase veri
 ## 5. Android App Links and deferred invitations
 
 The app listens for:
-`https://findme-couples-version.netlify.app/challenge?challenge=...`
+`https://findmefunchallenge.com/challenge?challenge=...`
 
 For installed apps to open directly from WhatsApp, publish:
 `/.well-known/assetlinks.json`
@@ -79,7 +79,7 @@ Review the privacy policy against the final live data flows and Google Play Data
 - Finder sees 12 to 3 doors, 10 rounds per cycle, 8 seconds per round.
 - First four rounds retain the existing no-find rule.
 - Wrong selection and timeout reveal the correct door, zoom doors away, pause, then show the next round and restart the timer.
-- The losing player alone can spin Wheel 1 and Wheel 2; results are persisted before the result card is shown.
+- The losing player alone can spin Wheel 1 and Wheel 2; results are persisted before the result reveal is shown.
 - Finder's YOUR TURN TO HIDE starts the next cycle; the other player's screen changes role automatically whether they have already tapped the wait button or not.
 - START NEW GAME? → NO returns to the same screen; YES permanently cancels the game and the other player sees the cancellation notice with the cancelling player's name.
 - All six cycles complete; both players see the completed state.
