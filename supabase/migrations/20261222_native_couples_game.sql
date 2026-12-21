@@ -137,7 +137,7 @@ begin
     if v_spin ? 'wheel_1' then raise exception using errcode='22023', message='Wheel 1 has already been recorded'; end if;
     v_spin := jsonb_set(v_spin,'{wheel_1}',to_jsonb(p_result_index),true);
   elsif p_wheel=2 then
-    if p_result_index<0 or p_result_index>=24 then raise exception using errcode='22023', message='Invalid Wheel 2 result'; end if;
+    if p_result_index<0 or p_result_index>=23 then raise exception using errcode='22023', message='Invalid Wheel 2 result'; end if;
     v_spin := coalesce(v_row.session_state->'spin_results'->v_cycle::text,'{}'::jsonb);
     if not (v_spin ? 'wheel_1') then raise exception using errcode='22023', message='Spin Wheel 1 first'; end if;
     if v_spin ? 'wheel_2' then raise exception using errcode='22023', message='Wheel 2 has already been recorded'; end if;
