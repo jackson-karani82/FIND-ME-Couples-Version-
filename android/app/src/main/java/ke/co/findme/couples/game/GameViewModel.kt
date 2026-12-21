@@ -347,9 +347,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 if(transitionKey!=key) {
                     transitionKey=key
                     viewModelScope.launch {
-                        delay(1900)
+                        delay(2200)
                         runCatching { api.post("advance",mapOf("challenge_id" to id,"finder_access_key" to currentFinderKey(next,cycle))) }
                         transitionKey=null
+                        pollState()
                     }
                 }
             }
