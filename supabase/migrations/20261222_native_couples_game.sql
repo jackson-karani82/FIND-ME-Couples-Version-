@@ -147,11 +147,9 @@ begin
   end if;
 
   update public.couples_challenges
-  set session_state=jsonb_set(
-      coalesce(session_state,'{}'::jsonb),
-      array['spin_results',v_cycle::text],
-      v_spin,
-      true
+  set session_state=coalesce(session_state,'{}'::jsonb) || jsonb_build_object(
+      'spin_results',
+      coalesce(session_state->'spin_results','{}'::jsonb) || jsonb_build_object(v_cycle::text,v_spin)
     ),
     updated_at=now()
   where id=p_id
