@@ -1,279 +1,79 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#1554bd" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta
-      name="apple-mobile-web-app-status-bar-style"
-      content="black-translucent"
-    />
-    <link rel="manifest" href="./manifest.webmanifest" />
-    <meta
-      name="description"
-      content="FIND ME — Love Stays Connected. A quick two-person hiding challenge for couples."
-    />
-    <meta property="og:title" content="FIND ME — Love Stays Connected" />
-    <meta
-      property="og:description"
-      content="Love stays connected. Love stays fun."
-    />
-    <meta property="og:image" content="/assets/background.webp" />
-    <title>FIND ME — Love Stays Connected</title>
-    <link rel="stylesheet" href="./styles.css?v=20261219-gameflow6" />
-  </head>
-  <body>
-    <div id="opener" class="opener">
-      <img src="./assets/opener-image.webp" alt="FIND ME — Love Stays Connected" />
-      <div class="loading-track" role="progressbar" aria-label="Loading FIND ME">
-        <span class="loading-fill"></span>
-        <img class="loading-mascot" src="./assets/mascot.webp" alt="" />
-      </div>
-      <p class="loading-label">GETTING THE FUN READY...</p>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="FIND ME FUN CHALLENGE — a playful hide-and-seek game for couples. Love stays connected. Love stays fun.">
+  <title>FIND ME FUN CHALLENGE — Love stays connected</title>
+  <link rel="preload" as="image" href="assets/website/website-background.webp">
+  <link rel="stylesheet" href="website.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#home" aria-label="FIND ME home"><img src="assets/website/find-me-logo-mascot.webp" alt="FIND ME FUN CHALLENGE"></a>
+  <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+  <nav class="nav">
+    <a href="#home">HOME</a><a href="#story">STORY</a><a href="#about">ABOUT</a><a href="#download">DOWNLOAD</a>
+  </nav>
+</header>
+<main>
+  <section id="home" class="hero section">
+    <img class="hero-person lady" src="assets/website/find-me-lady-phone-home.webp" alt="A woman smiling at her phone">
+    <div class="hero-center">
+      <h1>Love stays connected</h1>
+      <img class="main-logo" src="assets/website/find-me-logo-mascot.webp" alt="FIND ME FUN CHALLENGE">
+      <p class="download-prompt">CLICK HERE TO DOWNLOAD</p>
+      <a class="play-link" data-play-link href="#"><img src="assets/website/Google_Play_Store_badge_EN.svg.webp" alt="Get it on Google Play"></a>
+      <h2>Love stays <em>fun!</em></h2>
     </div>
+    <img class="hero-person guy" src="assets/website/find-me-guy-phone-home.webp" alt="A man smiling at his phone">
+  </section>
 
-    <audio id="bg-music" src="./assets/music.mp3" preload="auto" loop></audio>
-    <main id="app" class="app">
-      <div id="toast" class="toast" aria-live="polite"></div>
-
-      <section id="onboarding-screen" class="screen onboarding-screen" aria-label="Game instructions">
-        <img id="onboarding-image" src="./assets/find-me-have-you-heard.webp" alt="FIND ME instructions" />
-        <button id="onboarding-next" class="primary-button onboarding-button" type="button">CLICK NEXT</button>
-      </section>
-
-      <section id="home" class="screen active">
-        <div class="hero-spacer"></div>
-        <form id="challenge-form" class="card home-card">
-          <input
-            id="hider-name"
-            class="name-input"
-            maxlength="30"
-            placeholder="ENTER YOUR NAME"
-            autocomplete="name"
-            required
-          />
-          <input
-            id="finder-name"
-            class="name-input"
-            maxlength="30"
-            placeholder="ENTER PARTNER'S NAME"
-            required
-          />
-          <h2>SELECT THEIR "PUNISHMENT" IF YOU WIN<br /></h2>
-          <div
-            id="owe-grid"
-            class="owe-grid"
-            aria-label="Choose your You Owe Me card"
-          ></div>
-          <button
-            id="ready-button"
-            class="primary-button"
-            type="submit"
-            disabled
-          >
-            READY TO HIDE? <span>YES</span>
-          </button>
-          <p class="price-note">Ksh20 only you enjoy 6 FULL GAME ROUNDS</p>
-        </form>
-        <div class="home-links">
-          <button type="button" data-info="howto">HOW TO PLAY</button>
-          <button type="button" data-info="faq">FAQ</button>
-        </div>
-      </section>
-
-      <section id="waiting-hider" class="screen">
-        <div class="game-panel waiting-panel">
-          <div class="cycle-pill">
-            CYCLE <span id="waiting-cycle">1</span> OF 6
-          </div>
-          <h1>WAITING FOR YOUR<br />PARTNER TO START THE CHALLENGE</h1>
-          <div class="hider-stage">
-            <img
-              src="./assets/mascot-door.webp"
-              alt="Mascot hiding behind a door"
-            />
-          </div>
-          <div class="vertical-timer">
-            <div id="hider-timer-fill" class="vertical-timer-fill"></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="finder" class="screen">
-        <div class="game-panel finder-panel">
-          <div class="cycle-pill">
-            CYCLE <span id="finder-cycle">1</span> OF 6
-          </div>
-          <h1>WHERE IS <span id="finder-target">YOUR PARTNER</span>?</h1>
-          <div class="round-label">
-            ROUND <span id="finder-round">1</span>/10
-          </div>
-          <div id="finder-timer" class="finder-timer">8</div>
-          <div id="door-grid" class="door-grid"></div>
-          <img id="finder-result-stamp" class="finder-result-stamp hidden" src="./assets/found.webp" alt="FOUND">
-        </div>
-      </section>
-
-      <section id="hider-live" class="screen">
-        <div class="game-panel hider-live-panel">
-          <div class="cycle-pill">
-            CYCLE <span id="hider-live-cycle">1</span> OF 6
-          </div>
-          <h1>
-            WILL <span id="hider-live-finder">YOUR PARTNER</span> FIND YOU?
-          </h1>
-          <div class="round-label">
-            ROUND <span id="hider-live-round">1</span>/10
-          </div>
-          <div id="hider-live-stage" class="hider-stage live">
-            <img
-              src="./assets/mascot-door.webp"
-              alt="Mascot hiding behind a door"
-            />
-            <img id="hider-live-stamp" class="hider-result-stamp hidden" src="./assets/lost.webp" alt="NOT FOUND" />
-          </div>
-          <div class="vertical-timer live">
-            <div id="hider-live-timer-fill" class="vertical-timer-fill"></div>
-          </div>
-          <div id="hider-live-result" class="hider-result"></div>
-        </div>
-      </section>
-
-      <section id="cycle-outcome" class="screen">
-        <div class="game-panel outcome-panel">
-          <div id="outcome-badge" class="outcome-badge"></div>
-          <h1 id="outcome-title"></h1>
-          <p id="outcome-subcopy" class="outcome-subcopy"></p>
-          <div id="outcome-card-wrap" class="outcome-card-wrap"></div>
-          <div class="outcome-actions">
-            <button id="your-turn-button" class="primary-button">
-              YOUR TURN TO HIDE
-            </button>
-            <button id="new-challenge-button" class="secondary-button">
-              CREATE A NEW HIDING CHALLENGE
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section id="owe-select" class="screen">
-        <div class="game-panel owe-select-panel">
-          <div class="cycle-pill">YOUR TURN TO HIDE</div>
-          <h1>SELECT THEIR "PUNISHMENT" IF YOU WIN<br /></h1>
-          <div id="revenge-owe-grid" class="owe-grid"></div>
-          <button id="start-revenge" class="primary-button" disabled>
-            START
-          </button>
-          <button id="revenge-new-challenge" class="secondary-button">
-            CREATE A NEW HIDING CHALLENGE
-          </button>
-        </div>
-      </section>
-
-      <section id="final-outcome" class="screen">
-        <div class="game-panel outcome-panel final-panel">
-          <div id="final-badge" class="outcome-badge"></div>
-          <h1 id="final-title">GAME COMPLETE</h1>
-          <div id="final-card-wrap" class="outcome-card-wrap"></div>
-          <p class="final-copy">LOVE STAYS CONNECTED.<br />LOVE STAYS FUN.</p>
-          <button id="final-new-challenge" class="primary-button">
-            CREATE A NEW HIDING CHALLENGE
-          </button>
-        </div>
-      </section>
-
-      <section id="info-screen" class="screen info-screen">
-        <div class="card info-card">
-          <button class="close-info" data-close-info>×</button>
-          <h1 id="info-heading">HOW TO PLAY</h1>
-          <div id="info-body"></div>
-        </div>
-      </section>
-    </main>
-
-    <div id="payment-modal" class="modal hidden">
-      <div class="modal-card">
-        <button class="modal-close" data-close-payment>×</button>
-        <h2>PAY KSH20</h2>
-        <p>Enter the M-PESA number.</p>
-        <input
-          id="mpesa-phone"
-          class="name-input"
-          inputmode="numeric"
-          placeholder="07XXXXXXXX"
-          maxlength="13"
-        />
-        <button id="pay-button" class="primary-button">
-          SEND M-PESA PROMPT
-        </button>
-        <p id="payment-status" class="payment-status"></p>
-      </div>
+  <section id="story" class="story section">
+    <div class="story-person story-lady"><img src="assets/website/find-me-lady-phone.webp" alt="Pauline enjoying a message on her phone"></div>
+    <div class="story-copy">
+      <p><strong>Pauline and Benja</strong> wanapendana... lakini wafanya kazi mbali from each other.</p>
+      <p>Wakicheza game ya <b>FIND ME FUN CHALLENGE</b>, wanapata moment ya ku-connect na ku-keep love yao fun...</p>
+      <p>till siku ile watakutana tena.</p>
     </div>
+    <div class="story-person story-guy"><img src="assets/website/find-me-guy-phone.webp" alt="Benja enjoying a message on his phone"></div>
+  </section>
 
-    <div id="link-modal" class="modal hidden">
-      <div class="modal-card link-card">
-        <h2>YOUR CHALLENGE IS READY</h2>
-        <p>Send this challenge to your partner.</p>
-        <input id="challenge-link" readonly />
-        <div class="link-actions">
-          <button id="whatsapp-button" class="primary-button">
-            SEND VIA WHATSAPP
-          </button>
-          <button id="done-link" class="secondary-button">DONE</button>
-        </div>
-      </div>
+  <section id="about" class="about section">
+    <div class="about-art"><img src="assets/website/find-me-mascot-opening-door.webp" alt="FIND ME mascot opening a door"></div>
+    <div class="about-copy">
+      <p><strong>FIND ME FUN CHALLENGE</strong> is a fun, easy <b>hide-and-seek</b> challenge for you and your love partner to play. It is really simple... you just hide behind doors and send the challenge link to your partner on <em>WhatsApp</em>.</p>
+      <p>Then your partner has <strong>10 rounds of 8 seconds each</strong> to try find you.</p>
+      <p>Whoever loses has to play the <b class="surprise">“I LOVE YOU LIKE?”</b> surprise challenge.</p>
     </div>
+  </section>
 
-    <div id="claimed-modal" class="modal hidden">
-      <div class="modal-card claimed-card">
-        <button class="modal-close" data-close-claimed>×</button>
-        <h2>SORRY, CHALLANGE ALREADY CLAIMED.</h2>
-        <p class="yellow-copy">CREATE YOUR OWN. ITS EASY.</p>
-      </div>
-    </div>
-
-    <div id="busy-modal" class="modal hidden">
-      <div class="modal-card claimed-card">
-        <button class="modal-close" data-close-busy>×</button>
-        <h2>TELL YOUR PARTNER YOU ARE READY TO PLAY, THEY LOG IN.</h2>
-      </div>
-    </div>
-
-    <div id="recovery-modal" class="modal hidden">
-      <div class="modal-card claimed-card recovery-card">
-        <button class="modal-close" data-close-recovery>×</button>
-        <h2 id="recovery-title">YOU ALREADY HAVE A GAME IN PROGRESS.</h2>
-        <p id="recovery-copy" class="yellow-copy">CONTINUE YOUR GAME.</p>
-        <button id="continue-recovery" class="primary-button">CONTINUE MY GAME</button>
-        <p id="recovery-status" class="payment-status"></p>
-      </div>
-    </div>
-
-    <script>
-      // Recovery builds must never run stale JavaScript from an older
-      // service-worker/cache version. Clean old workers/caches first, then
-      // load the current script with a versioned URL.
-      (async()=>{
-        try{
-          if("serviceWorker" in navigator){
-            const regs=await navigator.serviceWorker.getRegistrations();
-            await Promise.all(regs.map(r=>r.unregister()));
-          }
-          if("caches" in window){
-            const names=await caches.keys();
-            await Promise.all(names.map(n=>caches.delete(n)));
-          }
-        }catch(e){}
-        const s=document.createElement("script");
-        s.src="./script.js?v=20261219-gameflow6";
-        s.defer=true;
-        document.body.appendChild(s);
-      })();
-    </script>
-  </body>
+  <section id="download" class="download section">
+    <img class="download-logo" src="assets/website/find-me-logo-mascot.webp" alt="FIND ME FUN CHALLENGE">
+    <p>CLICK HERE TO DOWNLOAD</p>
+    <a class="play-link" data-play-link href="#"><img src="assets/website/Google_Play_Store_badge_EN.svg.webp" alt="Get it on Google Play"></a>
+  </section>
+</main>
+<footer class="site-footer">
+  <span>© <span id="year"></span> FIND ME FUN CHALLENGE</span>
+  <div><a href="privacy-policy.html">Privacy Policy</a><a href="terms-of-service.html">Terms of Service</a></div>
+</footer>
+<script>
+  // Replace this package ID only after the final Play Console application ID is confirmed.
+  const playStoreUrl = "https://play.google.com/store/apps/details?id=ke.co.findme.couples";
+  document.querySelectorAll("[data-play-link]").forEach(link => link.href = playStoreUrl);
+  document.getElementById("year").textContent = new Date().getFullYear();
+  const toggle = document.querySelector(".menu-toggle");
+  const nav = document.querySelector(".nav");
+  toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", String(open));
+    nav.classList.toggle("open", open);
+  });
+  nav.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
+    nav.classList.remove("open"); toggle.setAttribute("aria-expanded", "false");
+  }));
+</script>
+</body>
 </html>
