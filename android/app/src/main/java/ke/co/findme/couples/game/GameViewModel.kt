@@ -56,7 +56,21 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 else -> GameStage.WAITING_FOR_PARTNER
             }
             _ui.value = _ui.value.copy(session=session.copy(shareUrl=session.challengeToken?.let { "https://findme-couples-version.netlify.app/challenge?challenge="+it }),stage=restoredStage)
-            if (session.challengeId != null) startPolling()
+            if (session.challengeId != null) {
+                if(session.initialRole==LocalRole.HIDER && session.challengeToken!=null && session.shareCode!=null && session.paymentStatus=="paid") {
+                    viewModelScope.launch {
+                        runCatching {
+                            api.post("issue_native_link",mapOf(
+                                "challenge_id" to session.challengeId!!,
+                                "owner_key" to session.ownerKey.orEmpty(),
+                                "challenge_token" to session.challengeToken!!,
+                                "share_code" to session.shareCode!!
+                            ))
+                        }.onFailure { message(it.message ?: "Your invitation link needs to be restored.") }
+                    }
+                }
+                startPolling()
+            }
         }
         else _ui.value = _ui.value.copy(
             stage=if (secrets.getFlag("hider_intro_done")) GameStage.REGISTRATION else GameStage.HIDER_INTRO
