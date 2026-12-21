@@ -131,7 +131,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     initialRole=LocalRole.FINDER,role=LocalRole.FINDER
                 )
                 saveSession(session)
-                _ui.value=_ui.value.copy(session=session,busy=false)
+                _ui.value=_ui.value.copy(
+                    session=session,busy=false,
+                    registration=Registration(name=st.optString("finder_name"),partnerName=st.optString("hider_name"))
+                )
                 if(!secrets.getFlag("finder_intro_done")) _ui.value=_ui.value.copy(stage=GameStage.FINDER_INTRO)
                 else { startPolling(); startFirstFinderRound() }
             } catch(e:Exception) { busy(false); message(e.message ?: "Could not open this challenge.") }
@@ -150,7 +153,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 api.post("start_round",mapOf("challenge_id" to id,"finder_access_key" to key))
                 startPolling()
-            } catch(e:Exception) { message(e.message ?: "The first round could not start."); startPolling() }
+            } catch(e:Exception) { startRequestedKey=null; message(e.message ?: "The first round could not start."); startPolling() }
         }
     }
 
@@ -263,6 +266,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             )
             saveSession(next)
             if(phase!="cycle_outcome") waitingByChoice=false
+            val localNames=if(next.initialRole==LocalRole.HIDER)
+                Registration(name=state.optString("hider_name"),partnerName=state.optString("finder_name"),phoneNumber=_ui.value.registration.phoneNumber)
+            else Registration(name=state.optString("finder_name"),partnerName=state.optString("hider_name"),phoneNumber=_ui.value.registration.phoneNumber)
             val stage=when(phase) {
                 "forfeited" -> GameStage.GAME_CANCELLED
                 "completed" -> GameStage.GAME_COMPLETE
@@ -286,7 +292,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             val seconds=state.optString("round_deadline_at").let {
                 if(it.isBlank()||it=="null") 0 else ((java.time.Instant.parse(it).toEpochMilli()-System.currentTimeMillis()).coerceAtLeast(0)/1000).toInt().plus(1)
             }
-            _ui.value=_ui.value.copy(session=next,stage=stage,secondsLeft=seconds.coerceIn(0,8))
+            _ui.value=_ui.value.copy(session=next,stage=stage,secondsLeft=seconds.coerceIn(0,8),registration=localNames)
             if(phase=="waiting_to_start" && role==LocalRole.FINDER && secrets.getFlag("finder_intro_done")) {
                 startFirstFinderRound()
             }
@@ -294,7 +300,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 val key=cycle.toString()+":"+round
                 if(timeoutKey!=key) {
                     timeoutKey=key
-                    api.post("timeout_round",mapOf("challenge_id" to id,"finder_access_key" to currentFinderKey(next,cycle)))
+                    runCatching { api.post("timeout_round",mapOf("challenge_id" to id,"finder_access_key" to currentFinderKey(next,cycle))) }
+                        .onFailure { timeoutKey=null }
                 }
             }
             if(phase=="resolving" && role==LocalRole.FINDER) {
