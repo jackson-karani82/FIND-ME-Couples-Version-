@@ -39,9 +39,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 initialRole=if (s.optString("initialRole")=="FINDER") LocalRole.FINDER else LocalRole.HIDER,
                 role=if (s.optString("role")=="FINDER") LocalRole.FINDER else LocalRole.HIDER,
                 cycle=s.optInt("cycle",1), round=s.optInt("round",1),
-                phase=s.optString("phase")
+                phase=s.optString("phase"),
+                shareUrl=s.optString("shareUrl").takeIf { it.isNotBlank() },
+                wheelOneIndex=s.optInt("wheelOneIndex",-1).takeIf { it>=0 },
+                wheelTwoIndex=s.optInt("wheelTwoIndex",-1).takeIf { it>=0 }
             )
             _ui.value = _ui.value.copy(session=session,stage=GameStage.WAITING_FOR_PARTNER)
+            val restoredStage = when {
+                session.challengeToken != null && session.initialRole==LocalRole.HIDER && session.phase=="awaiting_finder" -> GameStage.SHARE_LINK
+                session.initialRole==LocalRole.HIDER && session.phase=="waiting_to_start" -> GameStage.HIDER_LIVE
+                else -> GameStage.WAITING_FOR_PARTNER
+            }
+            _ui.value = _ui.value.copy(session=session.copy(shareUrl=session.challengeToken?.let { "https://findme-couples-version.netlify.app/challenge?challenge="+it }),stage=restoredStage)
             if (session.challengeId != null) startPolling()
         }
         else _ui.value = _ui.value.copy(
@@ -157,7 +166,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun startHiderLive() { startPolling() }
+    fun startHiderLive() { _ui.value=_ui.value.copy(stage=GameStage.HIDER_LIVE); startPolling() }
     fun shareMessage():String {
         val s=_ui.value.session
         return "I made you a FIND ME challenge ❤️\nOpen this link and let's play:\n"+(s.shareUrl ?: "")
@@ -285,7 +294,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 "resolving" -> GameStage.ROUND_REVEAL
                 "round_active" -> if(role==LocalRole.FINDER) GameStage.FINDER_ROUNDS else GameStage.HIDER_LIVE
                 "waiting_to_start" -> if(role==LocalRole.FINDER) {
-                    if(secrets.getFlag("finder_intro_done")) GameStage.FINDER_ROUNDS else GameStage.FINDER_INTRO
+                    if(next.initialRole==LocalRole.FINDER && !secrets.getFlag("finder_intro_done")) GameStage.FINDER_INTRO else GameStage.FINDER_ROUNDS
                 } else GameStage.HIDER_LIVE
                 else -> _ui.value.stage
             }
@@ -293,7 +302,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 if(it.isBlank()||it=="null") 0 else ((java.time.Instant.parse(it).toEpochMilli()-System.currentTimeMillis()).coerceAtLeast(0)/1000).toInt().plus(1)
             }
             _ui.value=_ui.value.copy(session=next,stage=stage,secondsLeft=seconds.coerceIn(0,8),registration=localNames)
-            if(phase=="waiting_to_start" && role==LocalRole.FINDER && secrets.getFlag("finder_intro_done")) {
+            if(phase=="waiting_to_start" && role==LocalRole.FINDER && (next.initialRole==LocalRole.HIDER || secrets.getFlag("finder_intro_done"))) {
                 startFirstFinderRound()
             }
             if(phase=="round_active" && role==LocalRole.FINDER && seconds<=0) {
@@ -333,6 +342,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             .put("ownerKey",s.ownerKey).put("finderAccessKey",s.finderAccessKey)
             .put("initialRole",s.initialRole.name).put("role",s.role.name)
             .put("cycle",s.cycle).put("round",s.round).put("phase",s.phase)
+            .put("shareUrl",s.shareUrl).put("wheelOneIndex",s.wheelOneIndex ?: -1).put("wheelTwoIndex",s.wheelTwoIndex ?: -1)
         secrets.put("active_session",json.toString())
     }
     private fun clearSession() {
