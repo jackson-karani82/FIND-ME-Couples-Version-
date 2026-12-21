@@ -438,7 +438,7 @@ private fun SpinResultsScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit
                 }
             }
             Spacer(Modifier.height(10.dp))
-            if(ui.session.role==LocalRole.FINDER) GameButton("YOUR TURN TO HIDE",onClick={vm.startNextCycle()})
+            if(ui.session.role==LocalRole.FINDER) GameButton(if(ui.session.cycle>=6) "FINISH GAME" else "YOUR TURN TO HIDE",onClick={vm.startNextCycle()})
             else GameButton("CLICK HERE TO WAIT YOUR TURN TO FIND",onClick={vm.waitForPartner()})
         }
     }
