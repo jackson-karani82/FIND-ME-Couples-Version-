@@ -15,6 +15,6 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.9.3'
+          gradle-version: '9.1.0'
       - name: Assemble debug APK
         run: gradle -p android :app:assembleDebug
