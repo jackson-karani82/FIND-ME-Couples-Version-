@@ -337,7 +337,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 "resolving" -> GameStage.ROUND_REVEAL
                 "round_active" -> if(role==LocalRole.FINDER) GameStage.FINDER_ROUNDS else GameStage.HIDER_LIVE
                 "waiting_to_start" -> if(role==LocalRole.FINDER) {
-                    if(next.initialRole==LocalRole.FINDER && !secrets.getFlag("finder_intro_done")) GameStage.FINDER_INTRO else GameStage.FINDER_ROUNDS
+                    if(!secrets.getFlag("finder_intro_done")) GameStage.FINDER_INTRO else GameStage.FINDER_ROUNDS
                 } else GameStage.HIDER_LIVE
                 else -> _ui.value.stage
             }
@@ -351,7 +351,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 }.getOrDefault(0)
             }
             _ui.value=_ui.value.copy(session=next,stage=stage,secondsLeft=seconds.coerceIn(0,8),registration=localNames)
-            if(phase=="waiting_to_start" && role==LocalRole.FINDER && (next.initialRole==LocalRole.HIDER || secrets.getFlag("finder_intro_done"))) {
+            if(phase=="waiting_to_start" && role==LocalRole.FINDER && secrets.getFlag("finder_intro_done")) {
                 startFirstFinderRound()
             }
             if(phase=="round_active" && role==LocalRole.FINDER && seconds<=0) {
