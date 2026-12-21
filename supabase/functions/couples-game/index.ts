@@ -7,7 +7,6 @@ function secretKey(name:string){try{const m=Deno.env.get("SUPABASE_SECRET_KEYS")
 async function sha256(v:string){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v));return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,"0")).join("")}
 function validKey(v:unknown):v is string{return typeof v==="string"&&v.length>=32&&v.length<=512}
 function normalizeName(v:unknown){return typeof v==="string"?v.trim().replace(/\s+/g," ").toUpperCase():""}
-function validOweCard(v:unknown){return Number.isInteger(v)&&Number(v)>=0&&Number(v)<14}
 function validShareCode(v:unknown){return typeof v==="string"&&/^[A-Za-z0-9_-]{8,64}$/.test(v)}
 function token(n=32){const a=new Uint8Array(n);crypto.getRandomValues(a);let s="";for(const b of a)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 function randomInt(max:number){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%max}
@@ -64,31 +63,6 @@ if(action==="create_native_challenge"){
   const row=Array.isArray(data)?data[0]:data;
   return json(201,{challenge_id:row.id,amount_kes:20,status:"awaiting_payment"});
 }
-if(action==="create_challenge"){const owner=body.owner_key,hider=normalizeName(body.hider_name),finder=normalizeName(body.finder_name),oweCard=Number(body.owe_card);if(!validKey(owner))return json(400,{error:"A valid private owner key is required."});if(!hider||!finder)return json(400,{error:"Both names are required."});if(!validOweCard(oweCard))return json(400,{error:"Select a You Owe Me card."});const {data,error}=await db.rpc("couples_create_challenge",{p_hider_name:hider,p_finder_name:finder,p_hider_owner_key_hash:await sha256(owner),p_hide_sequences:makeAllHideSequences()});if(error)return json(error.code==="P0003"?409:400,{error:error.message});const row=Array.isArray(data)?data[0]:data;const {error:ue}=await db.rpc("couples_set_owe_card",{p_challenge_id:row.id,p_hider_owner_key_hash:await sha256(owner),p_owe_card:oweCard});if(ue)return json(500,{error:"Challenge was created but could not be secured. Please retry."});return json(201,{challenge_id:row.id,amount_kes:20,status:"awaiting_payment"})}
-if(action==="recover_active_game"){
-  const owner=body.owner_key;
-  if(!validKey(owner))return json(400,{error:"A valid private owner key is required."});
-  const ownerHash=await sha256(owner);
-  const access=validKey(body.finder_access_key)?body.finder_access_key:null;
-  const accessHash=access?await sha256(access):null;
-  if(accessHash){
-    const {data:recovered,error:recoveryError}=await db.rpc("couples_recover_finder_session",{p_owner_key_hash:null,p_finder_access_key_hash:accessHash}).maybeSingle();
-    if(!recoveryError&&recovered){
-      return json(200,{recovered:true,challenge_id:recovered.id,role:"finder",initial_role:recovered.current_cycle%2===1?"hider":"finder",finder_key_type:"finder_access",finder_access_key:recovered.finder_access_key,current_cycle:recovered.current_cycle,current_round:recovered.current_round,phase:recovered.phase,hider_name:recovered.hider_name,finder_name:recovered.finder_name});
-    }
-  }
-  const {data:found,error}=await db.rpc("couples_find_active_game",{p_owner_key_hash:ownerHash}).maybeSingle();
-  if(error)return json(500,{error:"Could not check for an active game."});
-  if(!found)return json(404,{error:"NO ACTIVE GAME FOUND."});
-  if(found.player_role==="finder" && found.finder_key_type==="finder_access"){
-    const {data:recovered,error:recoveryError}=await db.rpc("couples_recover_finder_session",{p_owner_key_hash:ownerHash,p_finder_access_key_hash:null}).maybeSingle();
-    if(recoveryError||!recovered)return json(403,{error:"YOUR ACTIVE GAME COULD NOT BE RECOVERED."});
-    return json(200,{recovered:true,challenge_id:recovered.id,role:"finder",initial_role:found.initial_role,finder_key_type:"finder_access",finder_access_key:recovered.finder_access_key,current_cycle:recovered.current_cycle,current_round:recovered.current_round,phase:recovered.phase,hider_name:recovered.hider_name,finder_name:recovered.finder_name});
-  }
-  return json(200,{recovered:true,challenge_id:found.id,role:found.player_role,initial_role:found.initial_role,finder_key_type:found.finder_key_type,current_cycle:found.current_cycle,current_round:found.current_round,phase:found.phase,hider_name:found.hider_name,finder_name:found.finder_name});
-}
-if(action==="payment_status"){const owner=body.owner_key,id=body.challenge_id;if(!validKey(owner)||typeof id!=="string")return json(400,{error:"Valid challenge identity is required."});const {data:row,error}=await db.rpc("couples_payment_challenge",{p_id:id,p_hider_owner_key_hash:await sha256(owner)}).maybeSingle();if(error||!row)return json(404,{error:"Challenge not found."});return json(200,{payment_status:row.payment_status,status:row.status,paid:row.payment_status==="paid",amount_kes:20})}
-if(action==="issue_link"){const owner=body.owner_key,id=body.challenge_id;if(!validKey(owner)||typeof id!=="string")return json(400,{error:"Valid challenge identity is required."});const ownerHash=await sha256(owner);const {data:row,error}=await db.rpc("couples_payment_challenge",{p_id:id,p_hider_owner_key_hash:ownerHash}).maybeSingle();if(error||!row)return json(404,{error:"Challenge not found."});if(row.payment_status!=="paid")return json(403,{error:"PAYMENT HAS NOT BEEN CONFIRMED."});if(row.status!=="awaiting_finder")return json(409,{error:"Challenge is no longer available."});if(row.challenge_token_hash){return json(200,{ready:true,challenge_token:body.existing_token||null})}const challengeToken=token(32),shareCode=token(8);const {error:ue}=await db.rpc("couples_set_link_hashes",{p_id:id,p_hider_owner_key_hash:ownerHash,p_token_hash:await sha256(challengeToken),p_share_hash:await sha256(shareCode)});if(ue)return json(500,{error:"Challenge link could not be generated. Please try again."});const {data:check}=await db.rpc("couples_payment_challenge",{p_id:id,p_hider_owner_key_hash:ownerHash}).maybeSingle();if(!check||!check.challenge_token_hash)return json(500,{error:"Challenge link could not be verified."});return json(200,{ready:true,challenge_token:challengeToken,share_code:shareCode})}
 if(action==="public_status"){const challengeToken=body.challenge_token,shareCode=body.share_code;if(!validKey(challengeToken)&&!validShareCode(shareCode))return json(400,{error:"Invalid challenge link."});const linkHash=await sha256(validShareCode(shareCode)?shareCode:challengeToken);const {data:row,error}=await db.rpc(validShareCode(shareCode)?"couples_public_status":"couples_public_status",{p_token_hash:linkHash}).maybeSingle();if(error||!row)return json(404,{error:"Challenge not found."});if(row.status!=="awaiting_finder"||row.payment_status!=="paid")return json(409,{error:"SORRY, CHALLANGE ALREADY CLAIMED."});return json(200,{available:true,hider_name:row.hider_name,finder_name:row.finder_name})}
 if(action==="claim"){const challengeToken=body.challenge_token,shareCode=body.share_code,finderOwner=body.finder_owner_key,access=body.finder_access_key;if((!validKey(challengeToken)&&!validShareCode(shareCode))||!validKey(finderOwner)||!validKey(access))return json(400,{error:"Valid Finder identity is required."});const linkHash=await sha256(validShareCode(shareCode)?shareCode:challengeToken);const {data,error}=await db.rpc("couples_claim_challenge",{p_challenge_token_hash:linkHash,p_finder_access_key_hash:await sha256(access),p_finder_owner_key_hash:await sha256(finderOwner)});if(error){if(error.code==="P0004")return json(409,{error:"TELL YOUR PARTNER YOU ARE READY TO PLAY, THEY LOG IN."});if(error.code==="P0003")return json(409,{error:"YOU ARE ALREADY IN AN ACTIVE GAME."});return json(error.code==="P0002"?409:400,{error:error.message})}const row=Array.isArray(data)?data[0]:data;return json(200,{claimed:true,state:publicState(row,"finder")})}
 if(action==="verify_play_purchase"){
