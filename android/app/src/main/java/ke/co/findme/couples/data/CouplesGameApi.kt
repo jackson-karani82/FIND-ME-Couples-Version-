@@ -9,10 +9,10 @@ import java.net.URL
 
 class CouplesGameApi {
     private val endpoint = BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/couples-game"
-    suspend fun post(action: String, fields: Map<String, String>): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun post(action: String, fields: Map<String, Any?>): JSONObject = withContext(Dispatchers.IO) {
         require(BuildConfig.SUPABASE_ANON_KEY.isNotBlank()) { "Add SUPABASE_ANON_KEY to your local Gradle properties before testing." }
         val payload = JSONObject().put("action", action)
-        fields.forEach { (k, v) -> payload.put(k, v) }
+        fields.forEach { (k, v) -> if (v != null) payload.put(k, v) }
         val c = URL(endpoint).openConnection() as HttpURLConnection
         try {
             c.requestMethod = "POST"; c.connectTimeout = 15000; c.readTimeout = 20000; c.doOutput = true
