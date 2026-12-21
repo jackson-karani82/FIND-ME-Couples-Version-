@@ -343,8 +343,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             }
             val seconds=state.optString("round_deadline_at").let {
                 if(it.isBlank()||it=="null") 0 else runCatching {
-                    val parsed=SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US).apply { timeZone=java.util.TimeZone.getTimeZone("UTC") }.parse(it)
-                    (((parsed?.time ?: System.currentTimeMillis())-System.currentTimeMillis()).coerceAtLeast(0)/1000).toInt()+1
+                    val normalized=it.replace(Regex("\\.(\\d{3})\\d+(?=[+Z-])"), ".$1")
+                    val parsed=runCatching {
+                        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX",Locale.US).apply { isLenient=false }.parse(normalized)
+                    }.getOrNull() ?: SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",Locale.US).apply { isLenient=false }.parse(normalized)
+                    (((parsed.time-System.currentTimeMillis()).coerceAtLeast(0)/1000).toInt()+1)
                 }.getOrDefault(0)
             }
             _ui.value=_ui.value.copy(session=next,stage=stage,secondsLeft=seconds.coerceIn(0,8),registration=localNames)
