@@ -46,8 +46,8 @@ private val Navy=Color(0xFF101B45)
 private val WheelColors=listOf(Yellow,Color.White,Purple,Color(0xFF1976D2))
 
 private fun spinCaption(ui:GameUiState):String = when {
-    ui.session.role==LocalRole.HIDER && ui.session.roundResult=="FOUND" -> "YOUR PARTNER FOUND YOU — CREATE THE SURPRISE."
-    ui.session.role==LocalRole.FINDER && ui.session.roundResult=="NOT FOUND" -> "YOU DIDN'T FIND YOUR PARTNER — CREATE THE SURPRISE."
+    ui.session.role==LocalRole.HIDER && ui.session.outcomeResult=="FOUND" -> "YOUR PARTNER FOUND YOU — CREATE THE SURPRISE."
+    ui.session.role==LocalRole.FINDER && ui.session.outcomeResult=="NOT FOUND" -> "YOU DIDN'T FIND YOUR PARTNER — CREATE THE SURPRISE."
     else -> "NOW CREATE YOUR SURPRISE MESSAGE."
 }
 
@@ -103,6 +103,7 @@ fun FindMeApp(
                 GameStage.ROUND_REVEAL -> RoundRevealScreen(ui,onNewGame={showNewGameDialog=true})
                 GameStage.WHEEL_ONE -> WheelScreen("I LOVE YOU LIKE…",spinCaption(ui)+" SPIN WHEEL 1",GameRules.wheelOne) { viewModel.recordSpin(1,it) }
                 GameStage.WHEEL_TWO -> WheelScreen("AND I LOVE YOU LIKE…",spinCaption(ui)+" NOW SPIN WHEEL 2",GameRules.wheelTwo) { viewModel.recordSpin(2,it) }
+                GameStage.SPIN_REVEAL_DELAY -> SpinRevealDelayScreen(onNewGame={showNewGameDialog=true})
                 GameStage.SPIN_RESULTS -> SpinResultsScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.WAITING_FOR_PARTNER -> WaitingScreen(ui,viewModel,onNewGame={showNewGameDialog=true})
                 GameStage.GAME_COMPLETE -> MessageScreen("GAME COMPLETE","You have completed all six cycles.", "START A NEW GAME") { viewModel.backToRegistration() }
@@ -177,8 +178,7 @@ private fun RegistrationScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Uni
     Box(Modifier.fillMaxSize()) {
         AssetImage("home-screen-background.webp",Modifier.fillMaxSize())
         Column(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal=22.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-            AssetImage("website/find-me-logo-mascot.webp",Modifier.fillMaxWidth().height(155.dp))
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(4.dp))
             OutlinedTextField(r.name,{vm.updateRegistration(r.copy(name=it))},label={Text("WRITE YOUR NAME")},singleLine=true,modifier=Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(r.partnerName,{vm.updateRegistration(r.copy(partnerName=it))},label={Text("WRITE YOUR PARTNER'S NAME")},singleLine=true,modifier=Modifier.fillMaxWidth())
@@ -324,11 +324,13 @@ private fun WheelScreen(title:String,subtitle:String,foods:List<Food>,onStop:(In
     var spinning by remember { mutableStateOf(false) }
     var spinStarted by remember { mutableLongStateOf(0L) }
     var stopped by remember { mutableStateOf(false) }
+    var secondsLeft by remember { mutableIntStateOf(8) }
 
     suspend fun stopWheel() {
         if(stopped) return
         stopped=true
         spinning=false
+        secondsLeft=0
         rotation.animateTo(rotation.value+Random.nextInt(65,220),tween(650))
         val normalized=((360f-(rotation.value%360f))%360f+360f)%360f
         val chosen=kotlin.math.floor(normalized/(360f/foods.size)).toInt().coerceIn(0,foods.lastIndex)
@@ -338,55 +340,74 @@ private fun WheelScreen(title:String,subtitle:String,foods:List<Food>,onStop:(In
         if(spinning) while(spinning) rotation.animateTo(rotation.value+360f,tween(1050,easing=LinearEasing))
     }
     LaunchedEffect(spinStarted) {
-        if(spinStarted>0L) { delay(8000); if(spinning) stopWheel() }
+        if(spinStarted>0L) {
+            for(second in 8 downTo 1) {
+                delay(1000)
+                secondsLeft=second-1
+            }
+            if(spinning) stopWheel()
+        }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFFFFFDF7)).padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-        Text(title,color=Purple,fontSize=25.sp,fontWeight=FontWeight.Black)
-        Text(subtitle,color=Blue,fontWeight=FontWeight.Bold)
-        Spacer(Modifier.height(12.dp))
-        Box(Modifier.size(330.dp),contentAlignment=Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val sweep=360f/foods.size
-                for(i in foods.indices) drawArc(WheelColors[i%WheelColors.size],rotation.value+i*sweep-90f,sweep,true)
-                drawCircle(Color(0xFFD89B13),style=androidx.compose.ui.graphics.drawscope.Stroke(13.dp.toPx()))
-                for(bulb in 0 until 32) {
-                    val angle=Math.toRadians((bulb*360.0/32.0)-90.0)
-                    val center=androidx.compose.ui.geometry.Offset(
-                        size.width/2+kotlin.math.cos(angle)*(size.minDimension*.485f),
-                        size.height/2+kotlin.math.sin(angle)*(size.minDimension*.485f)
-                    )
-                    drawCircle(Color(0xFFFFF0B8),radius=3.1.dp.toPx(),center=center)
-                    drawCircle(Color(0xFFFFD45A),radius=1.5.dp.toPx(),center=center)
+    StageBackground {
+        Column(Modifier.fillMaxSize().padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+            Text(title,color=Purple,fontSize=25.sp,fontWeight=FontWeight.Black)
+            Text(subtitle,color=Blue,fontWeight=FontWeight.Bold)
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.size(330.dp),contentAlignment=Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val sweep=360f/foods.size
+                    for(i in foods.indices) drawArc(WheelColors[i%WheelColors.size],rotation.value+i*sweep-90f,sweep,true)
+                    drawCircle(Color(0xFFD89B13),style=androidx.compose.ui.graphics.drawscope.Stroke(13.dp.toPx()))
+                    for(bulb in 0 until 32) {
+                        val angle=Math.toRadians((bulb*360.0/32.0)-90.0)
+                        val center=androidx.compose.ui.geometry.Offset(
+                            size.width/2+(kotlin.math.cos(angle)*(size.minDimension*.485f)).toFloat(),
+                            size.height/2+(kotlin.math.sin(angle)*(size.minDimension*.485f)).toFloat()
+                        )
+                        drawCircle(Color(0xFFFFF0B8),radius=3.1.dp.toPx(),center=center)
+                        drawCircle(Color(0xFFFFD45A),radius=1.5.dp.toPx(),center=center)
+                    }
+                    drawCircle(Color(0xFF174EA6),radius=size.minDimension*.12f)
+                    drawCircle(Color(0xFFD89B13),radius=size.minDimension*.12f,style=androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
+                    drawCircle(Yellow,radius=size.minDimension*.078f)
                 }
-                drawCircle(Color(0xFF174EA6),radius=size.minDimension*.12f)
-                drawCircle(Color(0xFFD89B13),radius=size.minDimension*.12f,style=androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
-                drawCircle(Yellow,radius=size.minDimension*.078f)
-            }
-            foods.forEachIndexed { i, food ->
-                val sweep=360f/foods.size
-                val angle=Math.toRadians((rotation.value+i*sweep+sweep/2f-90f).toDouble())
-                val radius=if(foods.size>16) 112f else 108f
-                val iconSize=if(foods.size>16) 25.dp else 38.dp
-                Box(Modifier.offset(x=(kotlin.math.cos(angle)*radius).dp,y=(kotlin.math.sin(angle)*radius).dp).size(iconSize),contentAlignment=Alignment.Center) {
-                    AssetImage(food.asset,Modifier.fillMaxSize())
+                foods.forEachIndexed { i, food ->
+                    val sweep=360f/foods.size
+                    val angle=Math.toRadians((rotation.value+i*sweep+sweep/2f-90f).toDouble())
+                    val radius=if(foods.size>16) 112f else 108f
+                    val iconSize=if(foods.size>16) 25.dp else 38.dp
+                    Box(Modifier.offset(x=(kotlin.math.cos(angle)*radius).dp,y=(kotlin.math.sin(angle)*radius).dp).size(iconSize),contentAlignment=Alignment.Center) {
+                        AssetImage(food.asset,Modifier.fillMaxSize())
+                    }
+                }
+                AssetImage("website/find-me-logo-mascot.webp",Modifier.size(64.dp))
+                Canvas(Modifier.fillMaxSize()) {
+                    val x=size.width/2
+                    val path=androidx.compose.ui.graphics.Path().apply {
+                        moveTo(x,0f);lineTo(x-18.dp.toPx(),34.dp.toPx());lineTo(x+18.dp.toPx(),34.dp.toPx());close()
+                    }
+                    drawPath(path,Color.Red)
                 }
             }
-            AssetImage("website/find-me-logo-mascot.webp",Modifier.size(64.dp))
-            Canvas(Modifier.fillMaxSize()) {
-                val x=size.width/2
-                val path=androidx.compose.ui.graphics.Path().apply {
-                    moveTo(x,0f);lineTo(x-18.dp.toPx(),34.dp.toPx());lineTo(x+18.dp.toPx(),34.dp.toPx());close()
-                }
-                drawPath(path,Color.Red)
-            }
+            Text(secondsLeft.toString(),fontSize=26.sp,color=Blue,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=10.dp))
+            GameButton(if(spinning) "STOP SPIN" else "SPIN WHEEL",onClick={
+                if(!spinning) { stopped=false;secondsLeft=8;spinStarted=System.currentTimeMillis();spinning=true }
+                else scope.launch { stopWheel() }
+            })
+            Text("If the 8-second timer runs out, the wheel stops automatically.",color=Navy,modifier=Modifier.padding(top=10.dp))
         }
-        Spacer(Modifier.height(18.dp))
-        GameButton(if(spinning) "STOP SPIN" else "SPIN WHEEL",onClick={
-            if(!spinning) { stopped=false;spinStarted=System.currentTimeMillis();spinning=true }
-            else scope.launch { stopWheel() }
-        })
-        Text("If the 8-second timer runs out, the wheel stops automatically.",color=Navy,modifier=Modifier.padding(top=10.dp))
+    }
+}
+
+@Composable
+private fun SpinRevealDelayScreen(onNewGame:()->Unit) {
+    StageBackground {
+        Column(Modifier.fillMaxSize().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
+            AssetImage("mascot-door.webp",Modifier.size(190.dp))
+            Text("GETTING YOUR I LOVE YOU MESSAGE READY…",color=Blue,fontSize=22.sp,fontWeight=FontWeight.Black)
+        }
     }
 }
 
