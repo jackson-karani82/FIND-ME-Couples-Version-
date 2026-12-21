@@ -170,23 +170,34 @@ private fun PaymentScreen(ui:GameUiState,vm:GameViewModel,ready:Boolean,message:
 @Composable
 private fun ShareLinkScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit) {
     val context=LocalContext.current
-    StageBackground {
-        Column(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+    Box(Modifier.fillMaxSize()) {
+        AssetImage("home-screen-background.webp",Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.58f)))
+        Column(
+            Modifier.fillMaxWidth(.92f).align(Alignment.Center).clip(RoundedCornerShape(28.dp))
+                .background(Color(0xFF0755C8)).padding(18.dp),
+            horizontalAlignment=Alignment.CenterHorizontally
+        ) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
-                AssetImage("mascot-door.webp",Modifier.weight(1f).height(175.dp))
-                Text("YOUR CHALLENGE\nIS READY",color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Black,modifier=Modifier.weight(1f))
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                AssetImage("mascot-door.webp",Modifier.weight(1f).height(150.dp))
+                Text("YOUR CHALLENGE\nIS READY",color=Color.White,fontSize=24.sp,fontWeight=FontWeight.Black,modifier=Modifier.weight(1f))
             }
-            Text("SEND IT TO YOUR PARTNER",color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Black)
-            Text(ui.session.shareUrl ?: "",color=Blue,fontWeight=FontWeight.Bold,modifier=Modifier.fillMaxWidth().padding(vertical=14.dp).background(Color.White,RoundedCornerShape(10.dp)).padding(12.dp))
-            GameButton("SHARE WITH YOUR PARTNER ON WHATSAPP") {
+            Text("SEND IT TO YOUR PARTNER",color=Color.White,fontWeight=FontWeight.Black,fontSize=20.sp)
+            Text(ui.session.shareUrl ?: "",color=Blue,fontWeight=FontWeight.Bold,fontSize=12.sp,
+                modifier=Modifier.fillMaxWidth().padding(vertical=14.dp).background(Color.White,RoundedCornerShape(12.dp)).padding(12.dp))
+            Button(onClick={
                 val send=android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                     type="text/plain";putExtra(android.content.Intent.EXTRA_TEXT,vm.shareMessage())
                 }
                 context.startActivity(android.content.Intent.createChooser(send,"Share your FIND ME challenge"))
+            },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF19B83A)),shape=RoundedCornerShape(14.dp)) {
+                AssetImage("whatsapp-logo.webp",Modifier.size(42.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("CLICK HERE TO SHARE WITH YOUR PARTNER ON WHATSAPP",color=Color.White,fontWeight=FontWeight.Black)
             }
-            Text("THEN COME BACK AND CLICK DONE TO WATCH YOUR PARTNER PLAY",color=Yellow,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=18.dp))
-            GameButton("DONE") { vm.startHiderLive() }
+            Text("THEN COME BACK AND CLICK DONE TO WATCH YOUR PARTNER PLAY",color=Yellow,fontWeight=FontWeight.Black,fontSize=13.sp,modifier=Modifier.padding(top=16.dp))
+            TextButton(onClick={vm.startHiderLive()}) { Text("DONE",color=Color.White,fontWeight=FontWeight.Black,fontSize=20.sp) }
         }
     }
 }
@@ -194,18 +205,18 @@ private fun ShareLinkScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit) 
 @Composable
 private fun HiderLiveScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit) {
     StageBackground {
-        Column(Modifier.fillMaxSize().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
             Text("CYCLE " + ui.session.cycle + " OF 6",color=Blue,fontWeight=FontWeight.Black)
-            Text(if(ui.session.phase=="waiting_to_start") "WAITING FOR YOUR PARTNER TO START" else "WILL YOUR PARTNER FIND YOU?",color=Navy,fontWeight=FontWeight.Black,fontSize=21.sp)
+            Text(if(ui.session.phase=="waiting_to_start" || ui.session.phase=="awaiting_finder") "WAITING FOR YOUR PARTNER TO START" else "WATCH YOUR PARTNER PLAY LIVE",color=Navy,fontWeight=FontWeight.Black,fontSize=19.sp)
             Text("ROUND " + ui.session.round + " / 10",color=Blue,fontWeight=FontWeight.Bold)
-            Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
-                AssetImage("mascot-door.webp",Modifier.fillMaxWidth().heightIn(max=370.dp))
-            }
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                Text("8s",color=Navy,fontWeight=FontWeight.Black)
-                Spacer(Modifier.width(10.dp))
-                LinearProgressIndicator(progress={ui.secondsLeft/8f},modifier=Modifier.weight(1f).height(12.dp),color=Yellow,trackColor=Color.White)
+            Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+                Box(Modifier.weight(1f),contentAlignment=Alignment.Center) {
+                    AssetImage("mascot-door.webp",Modifier.fillMaxWidth().heightIn(max=380.dp))
+                }
+                Box(Modifier.width(15.dp).height(220.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)) {
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(ui.secondsLeft/8f).background(Yellow))
+                }
             }
         }
     }
@@ -234,23 +245,17 @@ private fun FinderRoundScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit
 @Composable
 private fun RoundRevealScreen(ui:GameUiState,onNewGame:()->Unit) {
     StageBackground {
-        Column(Modifier.fillMaxSize().padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
-            Text("ROUND " + ui.session.round + " RESULT",color=Blue,fontWeight=FontWeight.Black,fontSize=23.sp)
-            val doors=(0 until ui.session.doorCount).toList()
+            Text("ROUND " + ui.session.round + " RESULT",color=Blue,fontWeight=FontWeight.Black,fontSize=22.sp)
             var visible by remember(ui.session.cycle,ui.session.round) { mutableStateOf(true) }
             LaunchedEffect(ui.session.cycle,ui.session.round) { delay(1050); visible=false }
-            AnimatedVisibility(visible,enter=scaleIn(),exit=scaleOut()) {
-                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        doors.take(3).forEach { d -> RevealDoor(d,ui) }
-                    }
-                    if(doors.size>3) Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        doors.drop(3).take(3).forEach { d -> RevealDoor(d,ui) }
-                    }
+            AnimatedVisibility(visible,enter=scaleIn(),exit=scaleOut(),modifier=Modifier.weight(1f)) {
+                LazyVerticalGrid(columns=GridCells.Fixed(3),modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    items((0 until ui.session.doorCount).toList()) { door -> RevealDoor(door,ui) }
                 }
             }
-            Text(if(ui.session.roundResult=="FOUND") "FOUND!" else "NOT FOUND!",color=if(ui.session.roundResult=="FOUND") Color(0xFF1A9D42) else Color.Red,fontWeight=FontWeight.Black,fontSize=26.sp)
+            Text(if(ui.session.roundResult=="FOUND") "FOUND!" else "NOT FOUND!",color=if(ui.session.roundResult=="FOUND") Color(0xFF1A9D42) else Color.Red,fontWeight=FontWeight.Black,fontSize=25.sp)
         }
     }
 }
@@ -326,13 +331,15 @@ private fun WheelScreen(title:String,subtitle:String,count:Int,onStop:(Int)->Uni
 private fun SpinResultsScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit) {
     val one=GameRules.wheelOne.getOrNull(ui.session.wheelOneIndex ?: -1)
     val two=GameRules.wheelTwo.getOrNull(ui.session.wheelTwoIndex ?: -1)
-    StageBackground {
-        Column(Modifier.fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+    Box(Modifier.fillMaxSize()) {
+        AssetImage("background.webp",Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.62f)))
+        Column(Modifier.fillMaxWidth(.94f).align(Alignment.Center).padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
             Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
-                AssetImage("spin-results-popup-card.webp",Modifier.fillMaxWidth().height(440.dp))
-                Column(Modifier.fillMaxWidth(.86f),horizontalAlignment=Alignment.CenterHorizontally) {
-                    Text("I LOVE YOU LIKE…",color=Blue,fontWeight=FontWeight.Black,fontSize=22.sp)
+                AssetImage("spin-results-popup-card.webp",Modifier.fillMaxWidth().height(430.dp))
+                Column(Modifier.fillMaxWidth(.88f),horizontalAlignment=Alignment.CenterHorizontally) {
+                    Text("I LOVE YOU LIKE…",color=Blue,fontWeight=FontWeight.Black,fontSize=21.sp)
                     Row(horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
                         FoodResult(one?.asset,one?.name,Modifier.weight(1f))
                         Text("+",fontSize=30.sp,color=Purple,fontWeight=FontWeight.Black)
@@ -340,11 +347,9 @@ private fun SpinResultsScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit
                     }
                 }
             }
-            if(ui.session.role==LocalRole.FINDER) {
-                GameButton("YOUR TURN TO HIDE") { vm.startNextCycle() }
-            } else {
-                GameButton("CLICK HERE TO WAIT YOUR TURN TO FIND") { vm.waitForPartner() }
-            }
+            Spacer(Modifier.height(10.dp))
+            if(ui.session.role==LocalRole.FINDER) GameButton("YOUR TURN TO HIDE") { vm.startNextCycle() }
+            else GameButton("CLICK HERE TO WAIT YOUR TURN TO FIND") { vm.waitForPartner() }
         }
     }
 }
