@@ -1,0 +1,68 @@
+:root{--blue:#0647c7;--yellow:#ffd500;--ink:#171717;--paper:#fff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font-family:Arial,Helvetica,sans-serif;background:#fff url("assets/website/website-background.webp") center top/cover fixed}
+.site-header{height:72px;display:flex;align-items:center;justify-content:space-between;padding:8px 5vw;background:rgba(255,255,255,.94);position:sticky;top:0;z-index:20;border-bottom:1px solid #eee}
+.brand img{width:76px;height:54px;object-fit:contain}
+.nav{display:flex;gap:34px;align-items:center}
+.nav a,.site-footer a{color:#333;text-decoration:none;font-weight:700;font-size:14px;letter-spacing:.04em}
+.nav a:hover,.site-footer a:hover{color:var(--blue)}
+.menu-toggle{display:none;background:none;border:0;padding:8px}
+.menu-toggle span{display:block;width:29px;height:2px;background:#222;margin:6px}
+.section{position:relative;max-width:1440px;margin:auto;min-height:650px;padding:55px 5vw}
+.hero{min-height:700px;display:grid;grid-template-columns:1fr minmax(360px,1.1fr) 1fr;align-items:center;gap:12px;overflow:hidden}
+.hero-person{width:100%;max-height:590px;object-fit:contain;align-self:end}
+.hero-center{text-align:center;z-index:1}
+.hero h1,.hero h2{font-family:"Trebuchet MS",Arial,sans-serif;font-style:italic;font-weight:900;color:var(--blue);font-size:clamp(32px,4.3vw,64px);line-height:.98;margin:0 0 25px}
+.main-logo{width:min(100%,560px);max-height:300px;object-fit:contain}
+.download-prompt,.download p{font-weight:900;font-size:14px;margin:12px 0}
+.play-link img{width:190px;max-width:65%;height:auto;object-fit:contain}
+.hero h2{font-size:clamp(32px,4vw,58px);margin:22px 0 0}
+.hero h2 em{color:#e2b900}
+.story{display:grid;grid-template-columns:.8fr 1.3fr .8fr;align-items:center;gap:25px;min-height:700px;background:url("assets/website/page-2-background.webp") center/cover no-repeat}
+.story-person img{width:100%;max-height:540px;object-fit:contain}
+.story-copy{text-align:center;font-family:"Trebuchet MS",Arial,sans-serif;font-style:italic;font-weight:800;font-size:clamp(23px,2.5vw,38px);line-height:1.18}
+.story-copy p{margin:0 0 25px}
+.story-copy strong{color:var(--blue)}
+.story-copy b{color:#d6ae00}
+.about{display:grid;grid-template-columns:.8fr 1.2fr;gap:5vw;align-items:center;min-height:650px;background:rgba(255,255,255,.72)}
+.about-art img{width:100%;max-height:520px;object-fit:contain}
+.about-copy{font-family:"Trebuchet MS",Arial,sans-serif;font-style:italic;font-weight:800;font-size:clamp(22px,2.3vw,34px);line-height:1.2}
+.about-copy p{margin:0 0 28px}
+.about-copy strong{color:#d5ad00}
+.about-copy b{color:var(--blue)}
+.about-copy em{color:#16a34a}
+.about-copy .surprise{color:#d71920}
+.download{min-height:540px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.download-logo{width:min(70%,580px);max-height:330px;object-fit:contain}
+.download p{font-size:clamp(18px,2vw,26px);margin:22px 0}
+.download .play-link img{width:260px;max-width:70vw}
+.site-footer{padding:24px 5vw;background:#f7f8fc;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:13px}
+.site-footer div{display:flex;gap:24px}
+@media(max-width:760px){
+ .site-header{height:58px;padding:4px 15px}.brand img{width:62px;height:48px}
+ .menu-toggle{display:block}.nav{display:none;position:absolute;top:58px;left:0;right:0;background:#fff;padding:18px 22px;box-shadow:0 8px 16px #0002;flex-direction:column;align-items:flex-start;gap:20px}
+ .nav.open{display:flex}.nav a{font-size:15px}
+ .section{padding:28px 18px;min-height:auto}
+ .hero{display:flex;flex-direction:column;gap:0;padding-top:12px;overflow:hidden}
+ .hero-person{width:100%;max-height:none;max-width:520px}
+ .hero-person.lady{align-self:flex-start;width:100%;margin-left:-8%}
+ .hero-center{width:100%;margin-top:8px}
+ .hero h1{font-size:clamp(32px,9vw,48px);margin-bottom:14px}
+ .main-logo{width:95%;max-height:230px}
+ .download-prompt{font-size:12px}
+ .play-link img{width:175px}
+ .hero h2{font-size:clamp(34px,9vw,48px);margin-top:12px}
+ .hero-person.guy{align-self:flex-end;width:100%;margin-top:8px;margin-right:-8%}
+ .story{display:flex;flex-direction:column;gap:8px;background-size:cover;padding-top:24px}
+ .story-person img{max-height:310px;width:auto;max-width:100%}
+ .story-copy{font-size:clamp(23px,6.2vw,32px);padding:0 4px}
+ .story-copy p{margin-bottom:18px}
+ .about{display:flex;flex-direction:column;gap:12px}
+ .about-art img{max-height:330px}
+ .about-copy{font-size:clamp(21px,5.8vw,29px);text-align:center}
+ .about-copy p{margin-bottom:20px}
+ .download{min-height:470px}
+ .download-logo{width:95%;max-height:280px}
+ .site-footer{flex-direction:column;align-items:center;text-align:center}
+}
