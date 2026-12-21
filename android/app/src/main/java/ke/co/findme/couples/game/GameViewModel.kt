@@ -206,10 +206,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val key=currentFinderKey(s,s.cycle)
         val id=s.challengeId ?: return
         viewModelScope.launch {
+            busy(true)
             try {
                 api.post("select_door",mapOf("challenge_id" to id,"finder_access_key" to key,"door" to door))
+                busy(false)
                 pollState()
-            } catch(e:Exception) { message(e.message ?: "That door could not be selected."); pollState() }
+            } catch(e:Exception) { busy(false); message(e.message ?: "That door could not be selected."); pollState() }
         }
     }
 
