@@ -201,12 +201,12 @@ returns table(id uuid, status text, payment_status text, hider_name text, finder
 language sql
 security definer
 set search_path = ''
-as $
+as $$
   select c.id,c.status,c.payment_status,c.hider_name,c.finder_name
   from public.couples_challenges c
   where c.challenge_token_hash=p_link_hash or c.share_code_hash=p_link_hash
   limit 1;
-$;
+$$;
 
 revoke all on function public.couples_create_native_challenge(text,text,text,jsonb) from public, anon, authenticated;
 revoke all on function public.couples_native_public_status(text) from public, anon, authenticated;
