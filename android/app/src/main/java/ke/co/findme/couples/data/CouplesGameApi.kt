@@ -8,7 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 class CouplesGameApi {
-    private val endpoint = BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/couples-game"
+    private val endpoint = BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/couples-game-native"
     suspend fun post(action: String, fields: Map<String, Any?>): JSONObject = withContext(Dispatchers.IO) {
         require(BuildConfig.SUPABASE_ANON_KEY.isNotBlank()) { "Add SUPABASE_ANON_KEY to your local Gradle properties before testing." }
         val payload = JSONObject().put("action", action)
