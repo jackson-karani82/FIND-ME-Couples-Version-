@@ -215,6 +215,9 @@ revoke all on function public.couples_record_spin_result(uuid,text,integer,integ
 revoke all on function public.couples_cancel_native_game(uuid,text,text) from public, anon, authenticated;
 revoke all on function public.couples_set_owe_card(uuid,text,integer) from public, anon, authenticated;
 revoke all on function public.couples_prepare_next_cycle(uuid,text,integer) from public, anon, authenticated;
+revoke all on function public.couples_mark_payment(text,text) from public, anon, authenticated;
+revoke all on function public.couples_payment_by_reference(text) from public, anon, authenticated;
+revoke all on function public.couples_set_payment_reference(uuid,text,text) from public, anon, authenticated;
 
 grant execute on function public.couples_create_native_challenge(text,text,text,jsonb) to service_role;
 grant execute on function public.couples_native_public_status(text) to service_role;
@@ -223,10 +226,14 @@ grant execute on function public.couples_record_spin_result(uuid,text,integer,in
 grant execute on function public.couples_cancel_native_game(uuid,text,text) to service_role;
 grant execute on function public.couples_set_owe_card(uuid,text,integer) to service_role;
 grant execute on function public.couples_prepare_next_cycle(uuid,text,integer) to service_role;
+grant execute on function public.couples_mark_payment(text,text) to service_role;
+grant execute on function public.couples_payment_by_reference(text) to service_role;
+grant execute on function public.couples_set_payment_reference(uuid,text,text) to service_role;
 
--- These lookup and link-management RPCs are called only by the couples-game
--- Edge Function using the service role. Do not expose their SECURITY DEFINER
--- entry points directly through the public Data API.
+-- These lookup and link-management RPCs are called by the browser and native
+-- Edge Functions using the service role. Do not expose their SECURITY DEFINER
+-- entry points directly through the public Data API. The M-Pesa callback also
+-- uses service_role for the legacy payment RPCs revoked above.
 revoke all on function public.couples_get_challenge(uuid) from public, anon, authenticated;
 revoke all on function public.couples_payment_challenge(uuid,text) from public, anon, authenticated;
 revoke all on function public.couples_public_status(text) from public, anon, authenticated;
