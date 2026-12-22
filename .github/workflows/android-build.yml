@@ -1,0 +1,28 @@
+name: Android build
+on:
+  push:
+    branches: [native-android-foundation]
+    paths: ['android/**', 'supabase/**', '.github/workflows/android-build.yml']
+  workflow_dispatch:
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.1.0'
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Function
+        run: deno check supabase/functions/couples-game-native/index.ts
+      - name: Assemble debug APK
+        run: gradle -p android :app:testDebugUnitTest :app:assembleDebug

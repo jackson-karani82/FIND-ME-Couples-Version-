@@ -1,0 +1,5 @@
+[functions.couples-game]
+verify_jwt = false
+
+[functions.couples-game-native]
+verify_jwt = false
