@@ -307,9 +307,13 @@ private fun RoundRevealScreen(ui:GameUiState,onNewGame:()->Unit) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){SmallNewGameButton(onNewGame)}
             Text("ROUND " + ui.session.round + " RESULT",color=Blue,fontWeight=FontWeight.Black,fontSize=22.sp)
             if(ui.session.role==LocalRole.HIDER) {
-                Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
-                    AssetImage("mascot-door.webp",Modifier.fillMaxWidth().heightIn(max=380.dp))
-                    AssetImage(if(ui.session.roundResult=="FOUND") "found.webp" else "lost.webp",Modifier.fillMaxWidth(.66f).height(150.dp))
+                var visible by remember(ui.session.cycle,ui.session.round) { mutableStateOf(true) }
+                LaunchedEffect(ui.session.cycle,ui.session.round) { delay(1150); visible=false }
+                AnimatedVisibility(visible,enter=scaleIn(),exit=scaleOut(),modifier=Modifier.weight(1f).fillMaxWidth()) {
+                    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
+                        AssetImage("mascot-door.webp",Modifier.fillMaxWidth().heightIn(max=380.dp))
+                        AssetImage(if(ui.session.roundResult=="FOUND") "found.webp" else "lost.webp",Modifier.fillMaxWidth(.66f).height(150.dp))
+                    }
                 }
             } else {
                 var visible by remember(ui.session.cycle,ui.session.round) { mutableStateOf(true) }
