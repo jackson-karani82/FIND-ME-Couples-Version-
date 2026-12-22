@@ -319,11 +319,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 "completed" -> GameStage.GAME_COMPLETE
                 "cycle_outcome" -> {
                     val result=state.optString("outcome_result")
-                    val loser=if(cycle % 2 == 1) {
-                        if(result=="FOUND") LocalRole.HIDER else LocalRole.FINDER
-                    } else {
-                        if(result=="FOUND") LocalRole.FINDER else LocalRole.HIDER
-                    }
+                    val loser=if(result=="FOUND") LocalRole.HIDER else LocalRole.FINDER
                     when {
                         one==null -> if(role==loser) GameStage.WHEEL_ONE else GameStage.WAITING_FOR_PARTNER
                         two==null -> if(role==loser) GameStage.WHEEL_TWO else GameStage.WAITING_FOR_PARTNER
