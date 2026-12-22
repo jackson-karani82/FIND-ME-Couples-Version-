@@ -93,8 +93,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun createChallenge() {
         val r=_ui.value.registration
-        if(r.name.isBlank()||r.partnerName.isBlank()||r.phoneNumber.isBlank()) {
-            message("Enter your name, your partner's name and your phone number.")
+        if(r.name.isBlank()||r.partnerName.isBlank()) {
+            message("Enter your name and your partner's name.")
             return
         }
         viewModelScope.launch {
