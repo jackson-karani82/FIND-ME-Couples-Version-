@@ -50,11 +50,7 @@ private val Purple=Color(0xFF6817A8)
 private val Navy=Color(0xFF101B45)
 private val WheelColors=listOf(Yellow,Color.White,Purple,Color(0xFF1976D2))
 
-private fun spinCaption(ui:GameUiState):String = when {
-    ui.session.role==LocalRole.HIDER && ui.session.outcomeResult=="FOUND" -> "YOUR PARTNER FOUND YOU — SPIN THE SURPRISE WHEELS."
-    ui.session.role==LocalRole.FINDER && ui.session.outcomeResult=="NOT FOUND" -> "YOU DIDN'T FIND YOUR PARTNER — SPIN THE SURPRISE WHEELS."
-    else -> "NOW CREATE YOUR SURPRISE MESSAGE."
-}
+private fun spinCaption(ui:GameUiState):String = "YOU LOST THIS CYCLE — SPIN THE SURPRISE WHEELS."
 
 @Composable
 fun FindMeApp(
