@@ -4,8 +4,9 @@ The native client and backend source are staged on this branch. Do not publish a
 
 ## 1. Permanent Android application ID
 
-The user has confirmed the permanent application ID: `com.findmefunchallenge.couples`. The canonical domain is `https://findmefunchallenge.com`.
-The confirmed application ID is set in the Android app, landing-page Play Store links, and Supabase Google Play purchase-verification fallback. Keep it unchanged when creating the Play Console app; a published listing cannot change its application ID.
+The canonical domain is `https://findmefunchallenge.com`.
+
+**Application ID is not yet confirmed by the user.** The current source uses `com.findmefunchallenge.couple` (singular) in the Android Gradle configuration, while earlier planning discussed `com.findmefunchallenge.couples` (plural). Do not create the Play Console app or publish an AAB until the user explicitly confirms the permanent ID. Once confirmed, align the Android app, landing-page Play Store links, and Supabase Google Play purchase-verification configuration. A published listing cannot change its application ID.
 
 ## 2. Google Play Billing
 
@@ -68,7 +69,7 @@ Review the privacy policy against the final live data flows and Google Play Data
 
 - First-time Hider sees the three Hider instruction slides; returning Hider does not.
 - First-time invited Finder sees the Finder instruction card.
-- Registration stores player name, partner name and Kenyan phone number.
+- Registration stores player name and partner name. No phone number is required in the native registration flow.
 - Google Play purchase is verified server-side before the challenge unlocks.
 - WhatsApp invitation opens the app directly when installed; if not installed, the install-referrer flow restores the challenge after installation.
 - The Hider sees the mascot-door and side timer while the Finder plays.
@@ -82,4 +83,4 @@ Review the privacy policy against the final live data flows and Google Play Data
 
 ## 8. Current status
 
-This is a development branch. The current native branch has a successful Android debug build. It still needs Supabase migration/deployment, Play Console product setup, service-account configuration, App Links certificate association, and real-device two-player testing before production release.
+This is a development branch. A previous Android debug build passed, but the latest UI changes are awaiting a fresh successful build. It still needs Supabase migration/deployment, Play Console product setup, service-account configuration, App Links certificate association, and real-device two-player testing before production release.
