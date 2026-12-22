@@ -208,6 +208,18 @@ grant execute on function public.couples_record_google_play_payment(uuid,text,te
 grant execute on function public.couples_record_spin_result(uuid,text,integer,integer) to service_role;
 grant execute on function public.couples_cancel_native_game(uuid,text,text) to service_role;
 
+-- These lookup and link-management RPCs are called only by the couples-game
+-- Edge Function using the service role. Do not expose their SECURITY DEFINER
+-- entry points directly through the public Data API.
+revoke all on function public.couples_get_challenge(uuid) from public, anon, authenticated;
+revoke all on function public.couples_payment_challenge(uuid,text) from public, anon, authenticated;
+revoke all on function public.couples_public_status(text) from public, anon, authenticated;
+revoke all on function public.couples_set_link_hashes(uuid,text,text,text) from public, anon, authenticated;
+grant execute on function public.couples_get_challenge(uuid) to service_role;
+grant execute on function public.couples_payment_challenge(uuid,text) to service_role;
+grant execute on function public.couples_public_status(text) to service_role;
+grant execute on function public.couples_set_link_hashes(uuid,text,text,text) to service_role;
+
 -- Keep the final cycle in the outcome phase long enough for both players
 -- to see the final I LOVE YOU LIKE wheel result before the game completes.
 create or replace function public.couples_advance(
