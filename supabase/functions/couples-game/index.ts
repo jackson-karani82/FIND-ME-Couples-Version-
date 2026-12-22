@@ -58,7 +58,6 @@ if(action==="create_native_challenge"){
   const owner=body.owner_key,hider=normalizeName(body.hider_name),finder=normalizeName(body.finder_name);
   if(!validKey(owner))return json(400,{error:"A valid private owner key is required."});
   if(!hider||!finder)return json(400,{error:"Both names are required."});
-  if(!phone)return json(400,{error:"Enter a valid Kenyan phone number, e.g. 0712345678."});
   const {data,error}=await db.rpc("couples_create_native_challenge",{p_hider_name:hider,p_finder_name:finder,p_hider_phone_number:null,p_hider_owner_key_hash:await sha256(owner),p_hide_sequences:makeAllHideSequences()});
   if(error)return json(error.code==="P0003"?409:400,{error:error.message});
   const row=Array.isArray(data)?data[0]:data;
