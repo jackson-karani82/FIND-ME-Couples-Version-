@@ -75,8 +75,8 @@ if(action==="issue_native_link"){
     if(row.challenge_token_hash!==tokenHash||row.share_code_hash!==shareHash)return json(409,{error:"A different invitation link has already been created for this game."});
     return json(200,{ready:true,challenge_token:challengeToken,share_code:shareCode});
   }
-  const {error:setError}=await db.rpc("couples_set_link_hashes",{p_id:id,p_hider_owner_key_hash:ownerHash,p_token_hash:tokenHash,p_share_hash:shareHash});
-  if(setError)return json(500,{error:"Challenge link could not be generated. Please try again."});
+  const {data:linked,error:setError}=await db.rpc("couples_set_link_hashes",{p_id:id,p_hider_owner_key_hash:ownerHash,p_token_hash:tokenHash,p_share_hash:shareHash});
+  if(setError||linked!==true)return json(409,{error:"Challenge link could not be generated. Please try again."});
   return json(200,{ready:true,challenge_token:challengeToken,share_code:shareCode});
 }
 if(action==="public_status"){const challengeToken=body.challenge_token,shareCode=body.share_code;if(!validKey(challengeToken)&&!validShareCode(shareCode))return json(400,{error:"Invalid challenge link."});const linkHash=await sha256(validShareCode(shareCode)?shareCode:challengeToken);const {data:row,error}=await db.rpc(validShareCode(shareCode)?"couples_public_status":"couples_public_status",{p_token_hash:linkHash}).maybeSingle();if(error||!row)return json(404,{error:"Challenge not found."});if(row.status!=="awaiting_finder"||row.payment_status!=="paid")return json(409,{error:"SORRY, CHALLANGE ALREADY CLAIMED."});return json(200,{available:true,hider_name:row.hider_name,finder_name:row.finder_name})}
