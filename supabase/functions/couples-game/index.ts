@@ -39,7 +39,7 @@ async function googleAccessToken(){
   return tokenJson.access_token as string;
 }
 async function verifyGooglePurchase(productId:string,purchaseToken:string){
-  const expected=Deno.env.get("GOOGLE_PLAY_PRODUCT_ID")||"find_me_six_cycles";
+  const expected=Deno.env.get("GOOGLE_PLAY_PRODUCT_ID")||"find_me_couples_challenge";
   const packageName=Deno.env.get("GOOGLE_PLAY_PACKAGE_NAME")||"com.findmefunchallenge.couples";
   if(productId!==expected)throw new Error("Unexpected Google Play product.");
   const access=await googleAccessToken();
