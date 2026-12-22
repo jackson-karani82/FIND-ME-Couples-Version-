@@ -3,6 +3,8 @@ package ke.co.findme.couples.ui
 import android.app.Activity
 import android.media.MediaPlayer
 import android.graphics.BitmapFactory
+import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -372,6 +374,31 @@ private fun WheelScreen(title:String,subtitle:String,foods:List<Food>,saving:Boo
                 Canvas(Modifier.fillMaxSize()) {
                     val sweep=360f/foods.size
                     for(i in foods.indices) drawArc(WheelColors[i%WheelColors.size],rotation.value+i*sweep-90f,sweep,true)
+                    val native=drawContext.canvas.nativeCanvas
+                    val labelPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color=android.graphics.Color.BLACK
+                        textAlign=Paint.Align.CENTER
+                        typeface=Typeface.create("sans-serif-condensed",Typeface.BOLD)
+                        textSize=if(foods.size>16) 8.5f else 12f
+                    }
+                    val cx=size.width/2f
+                    val cy=size.height/2f
+                    val labelRadius=size.minDimension*(if(foods.size>16) .335f else .34f)
+                    foods.forEachIndexed { i, food ->
+                        val middle=rotation.value+i*sweep+sweep/2f-90f
+                        val radians=Math.toRadians(middle.toDouble())
+                        val x=cx+(kotlin.math.cos(radians)*labelRadius).toFloat()
+                        val y=cy+(kotlin.math.sin(radians)*labelRadius).toFloat()
+                        native.save()
+                        native.rotate(middle+90f,x,y)
+                        val words=food.name.split(" ")
+                        val lines=if(foods.size>16) words.chunked(2).map { it.joinToString(" ") }.take(3) else listOf(food.name)
+                        val lineHeight=labelPaint.textSize*1.05f
+                        lines.forEachIndexed { line, value ->
+                            native.drawText(value,x,y+(line-(lines.size-1)/2f)*lineHeight,labelPaint)
+                        }
+                        native.restore()
+                    }
                     drawCircle(Color(0xFFD89B13),style=androidx.compose.ui.graphics.drawscope.Stroke(13.dp.toPx()))
                     for(bulb in 0 until 32) {
                         val angle=Math.toRadians((bulb*360.0/32.0)-90.0)
@@ -401,7 +428,7 @@ private fun WheelScreen(title:String,subtitle:String,foods:List<Food>,saving:Boo
                     val path=androidx.compose.ui.graphics.Path().apply {
                         moveTo(x,0f);lineTo(x-18.dp.toPx(),34.dp.toPx());lineTo(x+18.dp.toPx(),34.dp.toPx());close()
                     }
-                    drawPath(path,Color.Red)
+                    drawPath(path,Color(0xFF00B85A))
                 }
             }
             Text(secondsLeft.toString(),fontSize=26.sp,color=Blue,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=10.dp))
