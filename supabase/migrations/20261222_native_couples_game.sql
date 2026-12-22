@@ -27,7 +27,6 @@ declare v_row public.couples_challenges;
 begin
   if p_hider_name is null or length(trim(p_hider_name)) < 1 or length(trim(p_hider_name)) > 60
      or p_finder_name is null or length(trim(p_finder_name)) < 1 or length(trim(p_finder_name)) > 60
-     or p_hider_phone_number is null or length(trim(p_hider_phone_number)) < 10 or length(trim(p_hider_phone_number)) > 20
      or p_hider_owner_key_hash is null or length(p_hider_owner_key_hash) <> 64
      or p_hide_sequences is null then
     raise exception using errcode='22023', message='Invalid challenge details';
@@ -47,7 +46,7 @@ begin
   )
   values(
     upper(trim(p_hider_name)), upper(trim(p_finder_name)), p_hider_owner_key_hash,
-    trim(p_hider_phone_number), 20, p_hide_sequences,
+    null, 20, p_hide_sequences,
     jsonb_build_object('created_from','native_android','spin_results','{}'::jsonb)
   )
   returning * into v_row;
