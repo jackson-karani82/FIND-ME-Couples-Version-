@@ -228,7 +228,7 @@ private fun PaymentScreen(ui:GameUiState,vm:GameViewModel,ready:Boolean,message:
 private fun ShareLinkScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit) {
     val context=LocalContext.current
     Box(Modifier.fillMaxSize()) {
-        AssetImage("home-screen-background.webp",Modifier.fillMaxSize())
+        AssetImage("background.webp",Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.58f)))
         Column(
             Modifier.fillMaxWidth(.92f).align(Alignment.Center).clip(RoundedCornerShape(28.dp))
