@@ -4,18 +4,22 @@ The native client and backend source are staged on this branch. Do not publish a
 
 ## 1. Permanent Android application ID
 
-The canonical domain is `https://findmefunchallenge.com`.
+The permanent Android application ID has been explicitly approved:
 
-**Application ID is not yet confirmed by the user.** The current Android Gradle configuration and Edge Function default both use `com.findmefunchallenge.couples` (plural). This is the current source value, not a user-confirmed permanent ID. Do not create the Play Console app or publish an AAB until the user explicitly confirms the permanent ID. Once confirmed, align the Android app, landing-page Play Store links, and Supabase Google Play purchase-verification configuration. A published listing cannot change its application ID.
+`com.findmefunchallenge.couples`
+
+Keep this ID unchanged in the Android app, Google Play Console, landing-page Play Store links, App Links association, and Supabase Google Play purchase-verification configuration. A published Play listing cannot change its application ID.
+
+The current Android Gradle configuration already uses this application ID. The Android namespace is a separate code namespace and does not change the Play Store application ID.
 
 ## 2. Google Play Billing
 
-Create a one-time in-app product in Play Console:
-- Suggested product ID: `find_me_couples_challenge` (confirm before creating)
+The approved one-time in-app product ID is:
+- Product ID: `find_me_couples_challenge`
 - Price: KSh 20 in Kenya
 - Purchase type: consumable one-time product; the client consumes it only after the Supabase server confirms the purchase.
 
-The app uses the product ID in `PLAY_PRODUCT_ID`. The Edge Function expects the same value in `GOOGLE_PLAY_PRODUCT_ID`.
+The app uses the product ID in `PLAY_PRODUCT_ID`. The Edge Function expects the same value in `GOOGLE_PLAY_PRODUCT_ID`. Confirm that this product has been created and activated in Play Console before release.
 
 ## 3. Google Play server verification
 
@@ -23,8 +27,8 @@ Create a Google Cloud service account, enable the Google Play Android Developer 
 
 Add these Supabase Edge Function secrets:
 - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`: the complete service-account JSON key (never commit it to GitHub or put it in the Android app).
-- `GOOGLE_PLAY_PACKAGE_NAME`: the final application ID.
-- `GOOGLE_PLAY_PRODUCT_ID`: the exact one-time product ID.
+- `GOOGLE_PLAY_PACKAGE_NAME`: `com.findmefunchallenge.couples`.
+- `GOOGLE_PLAY_PRODUCT_ID`: `find_me_couples_challenge`.
 
 The Android app sends the purchase token to Supabase. The Edge Function verifies it against the Google Play Developer API before the database marks the game as paid.
 
@@ -48,9 +52,9 @@ The app listens for:
 For installed apps to open directly from WhatsApp, publish:
 `/.well-known/assetlinks.json`
 
-That file must contain the final package ID and the SHA-256 fingerprint of the Play App Signing certificate from Play Console. Do not use the upload-key fingerprint if Play App Signing uses a different app-signing certificate.
+That file must contain the approved package ID `com.findmefunchallenge.couples` and the SHA-256 fingerprint of the Play App Signing certificate from Play Console. Do not use the upload-key fingerprint if Play App Signing uses a different app-signing certificate.
 
-If the app is not installed, the landing page passes the challenge token through Google Play Install Referrer so the invited player can continue after installing.
+If the app is not installed, the landing page passes the challenge token through Google Play Install Referrer so the invited player can continue after installation.
 
 ## 6. Legal pages
 
@@ -83,4 +87,10 @@ Review the privacy policy against the final live data flows and Google Play Data
 
 ## 8. Current status
 
-This is a development branch. A previous Android debug build passed, but the latest UI changes are awaiting a fresh successful build. It still needs Supabase migration/deployment, Play Console product setup, service-account configuration, App Links certificate association, and real-device two-player testing before production release.
+The latest GitHub Actions build on the native branch passed:
+- Supabase native Edge Function TypeScript check
+- Android debug APK assembly
+
+This is still a development branch. It still needs a separate Supabase development environment or an explicitly approved safe testing plan, migration validation, native Edge Function deployment, Play Console product/app setup, service-account configuration, App Links certificate association, and real-device two-player testing before production release.
+
+The existing browser game's `couples-game` Edge Function and shared legacy RPCs must remain intact. Do not merge the PR, apply the migration to production, or deploy the native Edge Function without explicit approval.
