@@ -317,15 +317,18 @@ begin
     raise exception using errcode='22023', message='Next player identity is not available';
   end if;
 
+  -- Pause the new cycle until the new Finder has completed their
+  -- one-time Finder instructions. The 8-second round timer starts only
+  -- when that player taps START GAME.
   update public.couples_challenges
-  set phase='round_active',
+  set phase='waiting_to_start',
       current_cycle=current_cycle+1,
       current_round=1,
       finder_access_key_hash=v_next_finder_hash,
       selected_door=null,
       round_result=null,
-      round_started_at=now(),
-      round_deadline_at=now()+interval '8 seconds',
+      round_started_at=null,
+      round_deadline_at=null,
       last_transition_at=now(),
       updated_at=now()
   where id=p_challenge_id returning * into v_row;
