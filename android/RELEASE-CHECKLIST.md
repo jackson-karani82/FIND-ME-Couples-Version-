@@ -33,12 +33,12 @@ The Android app sends the purchase token to Supabase. The Edge Function verifies
 The migration source is:
 `supabase/migrations/20261222_native_couples_game.sql`
 
-The updated Edge Function source is:
-`supabase/functions/couples-game/index.ts`
+The updated native-only Edge Function source is:
+`supabase/functions/couples-game-native/index.ts`
 
-Apply the migration to a Supabase development project first, verify all RPCs, then apply it to the production project. Deploy the Edge Function only after the migration and Google Play secrets are in place.
+Apply the migration to a Supabase development project first, verify all RPCs, then apply it to the production project. Deploy the separate `couples-game-native` Edge Function only after the migration and Google Play secrets are in place. Keep the existing `couples-game` Edge Function deployed for the browser game.
 
-The native backend handles challenge creation, Google Play purchase verification, invitation-link creation, saved food-wheel results, cycle switching, and permanent game cancellation.
+The separate native backend (`couples-game-native`) handles challenge creation, Google Play purchase verification, invitation-link creation, saved food-wheel results, cycle switching, and permanent game cancellation.
 
 ## 5. Android App Links and deferred invitations
 
