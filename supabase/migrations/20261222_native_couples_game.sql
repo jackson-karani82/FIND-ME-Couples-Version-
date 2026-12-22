@@ -209,6 +209,7 @@ as $
 $;
 
 revoke all on function public.couples_create_native_challenge(text,text,text,jsonb) from public, anon, authenticated;
+revoke all on function public.couples_native_public_status(text) from public, anon, authenticated;
 revoke all on function public.couples_record_google_play_payment(uuid,text,text,text) from public, anon, authenticated;
 revoke all on function public.couples_record_spin_result(uuid,text,integer,integer) from public, anon, authenticated;
 revoke all on function public.couples_cancel_native_game(uuid,text,text) from public, anon, authenticated;
