@@ -11,7 +11,7 @@ The canonical domain is `https://findmefunchallenge.com`.
 ## 2. Google Play Billing
 
 Create a one-time in-app product in Play Console:
-- Suggested product ID: `find_me_six_cycles` (confirm before creating)
+- Suggested product ID: `find_me_couples_challenge` (confirm before creating)
 - Price: KSh 20 in Kenya
 - Purchase type: consumable one-time product; the client consumes it only after the Supabase server confirms the purchase.
 
