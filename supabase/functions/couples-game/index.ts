@@ -47,6 +47,8 @@ async function verifyGooglePurchase(productId:string,purchaseToken:string){
   const response=await fetch(endpoint,{headers:{Authorization:"Bearer "+access}});
   const purchase=await response.json();
   if(!response.ok||Number(purchase.purchaseState)!==0)throw new Error("Google Play has not confirmed this purchase.");
+  if(purchase.productId && purchase.productId!==productId)throw new Error("Google Play returned a different product.");
+  if(purchase.quantity!==undefined && Number(purchase.quantity)!==1)throw new Error("Unexpected purchase quantity.");
   return purchase;
 }
 // First four generated positions are decoys; couples_select_door guarantees NOT FOUND for rounds 1-4.
