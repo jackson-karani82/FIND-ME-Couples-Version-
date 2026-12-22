@@ -6,7 +6,7 @@ The native client and backend source are staged on this branch. Do not publish a
 
 The canonical domain is `https://findmefunchallenge.com`.
 
-**Application ID is not yet confirmed by the user.** The current source uses `com.findmefunchallenge.couple` (singular) in the Android Gradle configuration, while earlier planning discussed `com.findmefunchallenge.couples` (plural). Do not create the Play Console app or publish an AAB until the user explicitly confirms the permanent ID. Once confirmed, align the Android app, landing-page Play Store links, and Supabase Google Play purchase-verification configuration. A published listing cannot change its application ID.
+**Application ID is not yet confirmed by the user.** The current Android Gradle configuration and Edge Function default both use `com.findmefunchallenge.couples` (plural). This is the current source value, not a user-confirmed permanent ID. Do not create the Play Console app or publish an AAB until the user explicitly confirms the permanent ID. Once confirmed, align the Android app, landing-page Play Store links, and Supabase Google Play purchase-verification configuration. A published listing cannot change its application ID.
 
 ## 2. Google Play Billing
 
