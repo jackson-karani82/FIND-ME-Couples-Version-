@@ -2,7 +2,6 @@
 -- Source migration only: review and test on a Supabase development branch before applying to production.
 
 alter table public.couples_challenges
-  add column if not exists hider_phone_number text,
   add column if not exists google_play_product_id text,
   add column if not exists google_play_purchase_token_hash text,
   add column if not exists cancelled_by_name text,
@@ -15,7 +14,6 @@ create unique index if not exists couples_google_play_purchase_token_hash_uidx
 create or replace function public.couples_create_native_challenge(
   p_hider_name text,
   p_finder_name text,
-  p_hider_phone_number text,
   p_hider_owner_key_hash text,
   p_hide_sequences jsonb
 ) returns public.couples_challenges
@@ -41,12 +39,12 @@ begin
   end if;
 
   insert into public.couples_challenges(
-    hider_name, finder_name, hider_owner_key_hash, hider_phone_number,
+    hider_name, finder_name, hider_owner_key_hash,
     amount_kes, hide_sequences, session_state
   )
   values(
     upper(trim(p_hider_name)), upper(trim(p_finder_name)), p_hider_owner_key_hash,
-    null, 20, p_hide_sequences,
+    20, p_hide_sequences,
     jsonb_build_object('created_from','native_android','spin_results','{}'::jsonb)
   )
   returning * into v_row;
@@ -198,15 +196,32 @@ begin
 end;
 $$;
 
-revoke all on function public.couples_create_native_challenge(text,text,text,text,jsonb) from public, anon, authenticated;
+create or replace function public.couples_native_public_status(p_link_hash text)
+returns table(id uuid, status text, payment_status text, hider_name text, finder_name text)
+language sql
+security definer
+set search_path = ''
+as $
+  select c.id,c.status,c.payment_status,c.hider_name,c.finder_name
+  from public.couples_challenges c
+  where c.challenge_token_hash=p_link_hash or c.share_code_hash=p_link_hash
+  limit 1;
+$;
+
+revoke all on function public.couples_create_native_challenge(text,text,text,jsonb) from public, anon, authenticated;
 revoke all on function public.couples_record_google_play_payment(uuid,text,text,text) from public, anon, authenticated;
 revoke all on function public.couples_record_spin_result(uuid,text,integer,integer) from public, anon, authenticated;
 revoke all on function public.couples_cancel_native_game(uuid,text,text) from public, anon, authenticated;
+revoke all on function public.couples_set_owe_card(uuid,text,integer) from public, anon, authenticated;
+revoke all on function public.couples_prepare_next_cycle(uuid,text,integer) from public, anon, authenticated;
 
-grant execute on function public.couples_create_native_challenge(text,text,text,text,jsonb) to service_role;
+grant execute on function public.couples_create_native_challenge(text,text,text,jsonb) to service_role;
+grant execute on function public.couples_native_public_status(text) to service_role;
 grant execute on function public.couples_record_google_play_payment(uuid,text,text,text) to service_role;
 grant execute on function public.couples_record_spin_result(uuid,text,integer,integer) to service_role;
 grant execute on function public.couples_cancel_native_game(uuid,text,text) to service_role;
+grant execute on function public.couples_set_owe_card(uuid,text,integer) to service_role;
+grant execute on function public.couples_prepare_next_cycle(uuid,text,integer) to service_role;
 
 -- These lookup and link-management RPCs are called only by the couples-game
 -- Edge Function using the service role. Do not expose their SECURITY DEFINER
