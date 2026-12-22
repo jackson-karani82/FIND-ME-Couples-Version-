@@ -10,12 +10,6 @@ function normalizeName(v:unknown){return typeof v==="string"?v.trim().replace(/\
 function validShareCode(v:unknown){return typeof v==="string"&&/^[A-Za-z0-9_-]{8,64}$/.test(v)}
 function token(n=32){const a=new Uint8Array(n);crypto.getRandomValues(a);let s="";for(const b of a)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 function randomInt(max:number){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%max}
-function normalizePhone(v:unknown){
-  const raw=typeof v==="string"?v.trim():"";
-  const cleaned=raw.replace(/[^0-9]/g,"");
-  const phone=cleaned.startsWith("0")?"254"+cleaned.slice(1):cleaned;
-  return /^254[17][0-9]{8}$/.test(phone)?phone:"";
-}
 function b64url(bytes:Uint8Array){
   let s="";for(const b of bytes)s+=String.fromCharCode(b);
   return btoa(s).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
@@ -60,7 +54,7 @@ if(action==="create_native_challenge"){
   const owner=body.owner_key,hider=normalizeName(body.hider_name),finder=normalizeName(body.finder_name);
   if(!validKey(owner))return json(400,{error:"A valid private owner key is required."});
   if(!hider||!finder)return json(400,{error:"Both names are required."});
-  const {data,error}=await db.rpc("couples_create_native_challenge",{p_hider_name:hider,p_finder_name:finder,p_hider_phone_number:null,p_hider_owner_key_hash:await sha256(owner),p_hide_sequences:makeAllHideSequences()});
+  const {data,error}=await db.rpc("couples_create_native_challenge",{p_hider_name:hider,p_finder_name:finder,p_hider_owner_key_hash:await sha256(owner),p_hide_sequences:makeAllHideSequences()});
   if(error)return json(error.code==="P0003"?409:400,{error:error.message});
   const row=Array.isArray(data)?data[0]:data;
   return json(201,{challenge_id:row.id,amount_kes:20,status:"awaiting_payment"});
@@ -81,7 +75,7 @@ if(action==="issue_native_link"){
   if(setError||linked!==true)return json(409,{error:"Challenge link could not be generated. Please try again."});
   return json(200,{ready:true,challenge_token:challengeToken,share_code:shareCode});
 }
-if(action==="public_status"){const challengeToken=body.challenge_token,shareCode=body.share_code;if(!validKey(challengeToken)&&!validShareCode(shareCode))return json(400,{error:"Invalid challenge link."});const linkHash=await sha256(validShareCode(shareCode)?shareCode:challengeToken);const {data:row,error}=await db.rpc(validShareCode(shareCode)?"couples_public_status":"couples_public_status",{p_token_hash:linkHash}).maybeSingle();if(error||!row)return json(404,{error:"Challenge not found."});if(row.status!=="awaiting_finder"||row.payment_status!=="paid")return json(409,{error:"SORRY, CHALLANGE ALREADY CLAIMED."});return json(200,{available:true,hider_name:row.hider_name,finder_name:row.finder_name})}
+if(action==="public_status"){const challengeToken=body.challenge_token,shareCode=body.share_code;if(!validKey(challengeToken)&&!validShareCode(shareCode))return json(400,{error:"Invalid challenge link."});const linkHash=await sha256(validShareCode(shareCode)?shareCode:challengeToken);const {data:row,error}=await db.rpc(validShareCode(shareCode)?"couples_native_public_status":"couples_public_status",{p_token_hash:linkHash}).maybeSingle();if(error||!row)return json(404,{error:"Challenge not found."});if(row.status!=="awaiting_finder"||row.payment_status!=="paid")return json(409,{error:"SORRY, CHALLANGE ALREADY CLAIMED."});return json(200,{available:true,hider_name:row.hider_name,finder_name:row.finder_name})}
 if(action==="claim"){const challengeToken=body.challenge_token,shareCode=body.share_code,finderOwner=body.finder_owner_key,access=body.finder_access_key;if((!validKey(challengeToken)&&!validShareCode(shareCode))||!validKey(finderOwner)||!validKey(access))return json(400,{error:"Valid Finder identity is required."});const linkHash=await sha256(validShareCode(shareCode)?shareCode:challengeToken);const {data,error}=await db.rpc("couples_claim_challenge",{p_challenge_token_hash:linkHash,p_finder_access_key_hash:await sha256(access),p_finder_owner_key_hash:await sha256(finderOwner)});if(error){if(error.code==="P0004")return json(409,{error:"TELL YOUR PARTNER YOU ARE READY TO PLAY, THEY LOG IN."});if(error.code==="P0003")return json(409,{error:"YOU ARE ALREADY IN AN ACTIVE GAME."});return json(error.code==="P0002"?409:400,{error:error.message})}const row=Array.isArray(data)?data[0]:data;return json(200,{claimed:true,state:publicState(row,"finder")})}
 if(action==="verify_play_purchase"){
   const owner=body.owner_key,id=body.challenge_id,productId=String(body.product_id||""),purchaseToken=String(body.purchase_token||"");
