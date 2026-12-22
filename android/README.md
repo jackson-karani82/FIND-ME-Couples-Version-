@@ -9,7 +9,7 @@ This is the native Kotlin + Jetpack Compose app branch. The legacy browser game 
 - Set PLAY_PRODUCT_ID to the one-time product configured in Google Play Console.
 
 ## Migration status
-The native Android client uses the surprise food wheels as the shared post-round activity. It does not use or display any task card. The backend migration source includes phone-number records, Google Play purchase-token verification, persisted wheel selections, atomic cycle switching, and permanent game cancellation. The app is still in development and requires end-to-end testing before release.
+The native Android client uses the surprise food wheels as the shared post-round activity. It does not use or display any task card. The separate `couples-game-native` Edge Function and additive backend migration source include phone-number records, Google Play purchase-token verification, persisted wheel selections, atomic cycle switching, and permanent game cancellation. The app is still in development and requires end-to-end testing before release.
 
 ## Assets
 The Android module loads from the repository's existing root assets directory, preserving uploaded paths and filenames.
