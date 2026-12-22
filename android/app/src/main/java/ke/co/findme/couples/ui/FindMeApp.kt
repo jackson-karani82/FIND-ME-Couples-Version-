@@ -176,19 +176,31 @@ private fun InstructionScreen(images:List<String>,buttons:List<String>,done:()->
 @Composable
 private fun RegistrationScreen(ui:GameUiState,vm:GameViewModel,onNewGame:()->Unit) {
     val r=ui.registration
-    Box(Modifier.fillMaxSize()) {
-        AssetImage("home-screen-background.webp",Modifier.fillMaxSize())
-        Column(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal=22.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(4.dp))
-            OutlinedTextField(r.name,{vm.updateRegistration(r.copy(name=it))},label={Text("WRITE YOUR NAME")},singleLine=true,modifier=Modifier.fillMaxWidth())
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(r.partnerName,{vm.updateRegistration(r.copy(partnerName=it))},label={Text("WRITE YOUR PARTNER'S NAME")},singleLine=true,modifier=Modifier.fillMaxWidth())
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(r.phoneNumber,{vm.updateRegistration(r.copy(phoneNumber=it))},label={Text("YOUR PHONE NUMBER")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),modifier=Modifier.fillMaxWidth())
-            Spacer(Modifier.height(22.dp))
+    Column(Modifier.fillMaxSize().background(Color.White),horizontalAlignment=Alignment.CenterHorizontally) {
+        AssetImage("opener-image.webp",Modifier.fillMaxWidth().height(255.dp))
+        Column(
+            Modifier.fillMaxWidth().weight(1f).padding(horizontal=22.dp, vertical=24.dp),
+            horizontalAlignment=Alignment.CenterHorizontally,
+            verticalArrangement=Arrangement.Center
+        ) {
+            OutlinedTextField(
+                value=r.name,onValueChange={vm.updateRegistration(r.copy(name=it))},
+                placeholder={Text("WRITE YOUR NAME")},singleLine=true,
+                modifier=Modifier.fillMaxWidth(),
+                shape=RoundedCornerShape(18.dp)
+            )
+            Spacer(Modifier.height(18.dp))
+            OutlinedTextField(
+                value=r.partnerName,onValueChange={vm.updateRegistration(r.copy(partnerName=it))},
+                placeholder={Text("WRITE YOUR PARTNER'S NAME")},singleLine=true,
+                modifier=Modifier.fillMaxWidth(),
+                shape=RoundedCornerShape(18.dp)
+            )
+            Spacer(Modifier.height(28.dp))
             GameButton(if(ui.busy)"PLEASE WAIT..." else "READY TO HIDE? YES",enabled=!ui.busy,onClick=vm::createChallenge)
-            Text("KSh 20 • 6 FULL GAME CYCLES",color=Navy,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=14.dp))
+            Text("KSh 20 only • 6 FULL GAME CYCLES",color=Navy,fontWeight=FontWeight.Black,modifier=Modifier.padding(top=18.dp))
         }
+        AssetImage("mascot.webp",Modifier.fillMaxWidth(.82f).height(170.dp))
     }
 }
 
