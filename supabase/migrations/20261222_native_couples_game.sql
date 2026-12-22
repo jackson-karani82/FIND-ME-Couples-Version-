@@ -222,7 +222,7 @@ grant execute on function public.couples_set_link_hashes(uuid,text,text,text) to
 
 -- Keep the final cycle in the outcome phase long enough for both players
 -- to see the final I LOVE YOU LIKE wheel result before the game completes.
-create or replace function public.couples_advance(
+create or replace function public.couples_native_advance(
   p_challenge_id uuid,
   p_finder_access_key_hash text
 ) returns public.couples_challenges
@@ -278,7 +278,7 @@ begin
 end;
 $$;
 
-create or replace function public.couples_start_next_cycle(
+create or replace function public.couples_native_start_next_cycle(
   p_challenge_id uuid,
   p_finder_access_key_hash text
 ) returns public.couples_challenges
@@ -348,7 +348,7 @@ begin
 end;
 $$;
 
-revoke all on function public.couples_advance(uuid,text) from public, anon, authenticated;
-revoke all on function public.couples_start_next_cycle(uuid,text) from public, anon, authenticated;
-grant execute on function public.couples_advance(uuid,text) to service_role;
-grant execute on function public.couples_start_next_cycle(uuid,text) to service_role;
+revoke all on function public.couples_native_advance(uuid,text) from public, anon, authenticated;
+revoke all on function public.couples_native_start_next_cycle(uuid,text) from public, anon, authenticated;
+grant execute on function public.couples_native_advance(uuid,text) to service_role;
+grant execute on function public.couples_native_start_next_cycle(uuid,text) to service_role;
