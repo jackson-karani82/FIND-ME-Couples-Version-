@@ -103,7 +103,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 val owner=secrets.get("owner_key") ?: secureKey().also { secrets.put("owner_key",it) }
                 val result=api.post("create_native_challenge",mapOf(
                     "owner_key" to owner,"hider_name" to r.name.trim(),
-                    "finder_name" to r.partnerName.trim(),"phone_number" to r.phoneNumber.trim()
+                    "finder_name" to r.partnerName.trim(),"phone_number" to ""
                 ))
                 val s=Session(challengeId=result.getString("challenge_id"),ownerKey=owner,role=LocalRole.HIDER,initialRole=LocalRole.HIDER,paymentStatus="pending")
                 saveSession(s)
